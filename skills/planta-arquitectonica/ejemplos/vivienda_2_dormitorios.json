@@ -1,0 +1,49 @@
+{
+  "titulo": "Planta de distribución - primer piso",
+  "muro_exterior": 0.25,
+  "muro_interior": 0.15,
+  "columnas": true,
+  "terreno": {"x": -0.5, "y": -3.5, "ancho": 8.0, "largo": 15.0},
+  "calle": "JR. LOS ÁLAMOS",
+  "ambientes": [
+    {"nombre": "Jardín",       "x": -0.5, "y": -3.5, "ancho": 8.0, "largo": 3.5, "exterior": true, "piso": "jardin", "npt": 0.0},
+    {"nombre": "Sala-Comedor", "x": 0,   "y": 0,   "ancho": 4.5, "largo": 5.5, "piso": "porcelanato", "etiqueta_dx": 0.3, "etiqueta_dy": 0.9},
+    {"nombre": "Cocina",       "x": 4.5, "y": 0,   "ancho": 2.5, "largo": 3.0, "piso": "ceramico", "etiqueta_dy": 0.4},
+    {"nombre": "SS.HH.",       "x": 4.5, "y": 3.0, "ancho": 2.5, "largo": 2.5, "piso": "ceramico", "etiqueta_dx": -0.3, "etiqueta_dy": -0.2},
+    {"nombre": "Dormitorio 1", "x": 0,   "y": 5.5, "ancho": 3.5, "largo": 3.5, "etiqueta_dy": -1.0},
+    {"nombre": "Dormitorio 2", "x": 3.5, "y": 5.5, "ancho": 3.5, "largo": 3.5, "etiqueta_dy": -1.0},
+    {"nombre": "Patio",        "x": -0.5, "y": 9.0, "ancho": 8.0, "largo": 2.5, "exterior": true, "piso": "concreto", "npt": 0.0}
+  ],
+  "puertas": [
+    {"x": 1.45, "y": 0,   "muro": "h", "ancho": 1.0, "abre": "+", "bisagra": "inicio", "descripcion": "Apanelada de cedro, ingreso principal"},
+    {"x": 4.5,  "y": 1.5, "muro": "v", "ancho": 1.0, "tipo": "vano"},
+    {"x": 4.5,  "y": 4.6, "muro": "v", "ancho": 0.7, "abre": "+", "bisagra": "fin"},
+    {"x": 3.0,  "y": 5.5, "muro": "h", "ancho": 0.8, "abre": "+", "bisagra": "fin"},
+    {"x": 4.0,  "y": 5.5, "muro": "h", "ancho": 0.8, "abre": "+", "bisagra": "inicio"}
+  ],
+  "ventanas": [
+    {"x": 3.2,  "y": 0,   "muro": "h", "ancho": 1.5},
+    {"x": 5.9,  "y": 0,   "muro": "h", "ancho": 1.2, "alfeizar": 1.10},
+    {"x": 7.0,  "y": 3.7, "muro": "v", "ancho": 0.6, "alto": 0.4, "alfeizar": 1.80},
+    {"x": 1.75, "y": 9.0, "muro": "h", "ancho": 1.5},
+    {"x": 5.25, "y": 9.0, "muro": "h", "ancho": 1.5},
+    {"x": 0,    "y": 1.7, "muro": "v", "ancho": 1.2}
+  ],
+  "muebles": [
+    {"tipo": "sofa",     "x": 0.15, "y": 4.9, "rot": 270},
+    {"tipo": "comedor",  "x": 2.6,  "y": 1.6},
+    {"tipo": "cocineta", "x": 5.0,  "y": 0.15},
+    {"tipo": "refrigeradora", "x": 6.15, "y": 2.15},
+    {"tipo": "lavatorio","x": 5.2,  "y": 3.1},
+    {"tipo": "inodoro",  "x": 6.35, "y": 3.1},
+    {"tipo": "ducha",    "x": 5.98, "y": 4.48},
+    {"tipo": "cama",     "x": 0.8,  "y": 7.0},
+    {"tipo": "cama",     "x": 4.9,  "y": 7.0},
+    {"tipo": "lavadero_ropa", "x": 0.2, "y": 9.2},
+    {"tipo": "arbol",    "x": 6.0,  "y": -2.0}
+  ],
+  "cortes": [{"nombre": "A", "p1": [2.2, -1.0], "p2": [2.2, 10.0], "mira": "-"}],
+  "membrete": {"proyecto": "Vivienda unifamiliar", "propietario": "Sr. Juan Pérez", "ubicacion": "Mz. B Lt. 12, Urb. Los Álamos, Lima",
+               "plano": "Arquitectura - Planta de distribución", "profesional": "Arq. (nombre) - CAP N° 00000",
+               "dibujo": "J. D.", "fecha": "Dic. 2026", "escala": "1/50", "lamina": "A-01"}
+}

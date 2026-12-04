@@ -1,0 +1,15 @@
+{
+  "tipo": "revolucion",
+  "titulo": "BRIDA SLIP-ON 4\" CLASE 150 RF",
+  "material": "ACERO FORJADO ASTM A105",
+  "norma": "ASME B16.5 (VERIFICAR DIMENSIONES CON LA NORMA)",
+  "segmentos": [
+    {"d": 157.2, "L": 1.6, "di": 116.1, "ra": 6.3},
+    {"d": 228.6, "L": 23.9, "di": 116.1},
+    {"d": 135.0, "L": 6.3, "di": 116.1}
+  ],
+  "agujeros": [{"segmento": 1, "n": 8, "d": 19.1, "pcd": 190.5, "a_horcajadas": true}],
+  "notas": ["Cotas en milímetros.", "Cara realzada con acabado serrado concéntrico 125-250 µin AARH (3.2-6.3 µm Ra).",
+            "Agujeros equiespaciados, a horcajadas de los ejes principales.", "Marcar: fabricante, 4\" 150 RF, A105, colada."],
+  "membrete": {"empresa": "-", "dibujo": "J. D.", "fecha": "DIC 2026", "plano": "M-02"}
+}

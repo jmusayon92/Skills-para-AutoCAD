@@ -1,0 +1,35 @@
+{
+  "clave": "E-101",
+  "titulo": "ARRANQUE DIRECTO BOMBA P-101 - CIRCUITO DE MANDO",
+  "tension_mando": "220 VAC 60 Hz",
+  "rieles": ["L1", "N"],
+  "hoja": {"origen": [40, 262], "riel_inferior": 45, "paso_x": 30, "paso_y": 24, "libreria": "IEC-60617"},
+  "ramas": [
+    {
+      "titulo": "Mando -KM1",
+      "elementos": [
+        {"tipo": "termico_nc", "tag": "-F1", "pines": ["95", "96"], "desc": ["RELE TERMICO", "BOMBA P-101"], "padre_en_otra_hoja": true},
+        {"tipo": "pulsador_nc", "tag": "-S0", "pines": ["11", "12"], "desc": ["PARADA"], "fabricante": "SCHNEIDER", "catalogo": "XB4BA42"},
+        {"paralelo": [
+          [{"tipo": "pulsador_na", "tag": "-S1", "pines": ["13", "14"], "desc": ["MARCHA"], "fabricante": "SCHNEIDER", "catalogo": "XB4BA31"}],
+          [{"tipo": "contacto_na", "tag": "-KM1", "pines": ["13", "14"], "desc": ["AUTORRETENCION"]}]
+        ]},
+        {"tipo": "bobina", "tag": "-KM1", "pines": ["A1", "A2"], "desc": ["CONTACTOR", "BOMBA P-101"], "fabricante": "SCHNEIDER", "catalogo": "LC1D18M7"}
+      ]
+    },
+    {
+      "titulo": "En marcha",
+      "elementos": [
+        {"tipo": "contacto_na", "tag": "-KM1", "pines": ["23", "24"]},
+        {"tipo": "lampara", "tag": "-H1", "pines": ["X1", "X2"], "desc": ["EN MARCHA", "VERDE"], "catalogo": "XB4BVM3"}
+      ]
+    },
+    {
+      "titulo": "Parada",
+      "elementos": [
+        {"tipo": "contacto_nc", "tag": "-KM1", "pines": ["21", "22"]},
+        {"tipo": "lampara", "tag": "-H2", "pines": ["X1", "X2"], "desc": ["PARADA", "ROJO"], "catalogo": "XB4BVM4"}
+      ]
+    }
+  ]
+}

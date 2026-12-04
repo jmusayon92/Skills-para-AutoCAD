@@ -1,0 +1,162 @@
+;;; ===========================================================================
+;;; ska_acade.lsp  -  Motor AutoLISP de la skill "planos-electricos-acade"
+;;; Inserta simbolos REALES de la libreria IEC de AutoCAD Electrical (2023-2027),
+;;; llena sus atributos (TAG1/TAG2, DESC1-3, MFG, CAT, LOC, INST, TERMxx...)
+;;; y dibuja los cables en la capa de cables de Electrical, conectados a los
+;;; puntos X?TERMnn reales de cada simbolo. Despues, las herramientas propias
+;;; de Electrical (numeracion de cables, actualizacion de referencias cruzadas,
+;;; reportes) trabajan sobre el dibujo como si se hubiera hecho a mano.
+;;;
+;;; Solo usa AutoLISP estandar (INSERT, entmake, entmod): no depende de
+;;; funciones internas no documentadas de Electrical.
+;;; Archivo en ASCII: los acentos van como codigos \U+XXXX de AutoCAD.
+;;; ===========================================================================
+
+(vl-load-com)
+
+(if (null *ska-escala*)     (setq *ska-escala* 1.0))
+(if (null *ska-capa-cable*) (setq *ska-capa-cable* "WIRES"))
+(if (null *ska-capa-texto*) (setq *ska-capa-texto* "SKA_NOTAS"))
+(setq *ska-ents* nil *ska-faltantes* nil)
+
+;;; ------------------------------------------------------------- libreria
+(defun ska:lib-ok (dir) (and dir (findfile (strcat dir "VCR1.dwg"))))
+
+(defun ska:buscar-lib (pref / pub dir found)
+  (setq pub (getenv "PUBLIC"))
+  (foreach v '("2027" "2026" "2025" "2024" "2023")
+    (foreach l (list pref "IEC-60617" "IEC2")
+      (if (and (not found) pub)
+        (progn
+          (setq dir (strcat pub "\\Documents\\Autodesk\\Acade " v "\\Libs\\" l "\\"))
+          (if (ska:lib-ok dir) (setq found dir))))))
+  (if (not found)
+    (progn
+      (princ "\nNo encontre la libreria IEC automaticamente.")
+      (setq dir (getfiled "Seleccione cualquier simbolo de su libreria IEC (por ejemplo VCR1.dwg)" "" "dwg" 0))
+      (if dir (setq found (strcat (vl-filename-directory dir) "\\")))))
+  found)
+
+(defun ska:preparar (pref)
+  (if (not (ska:lib-ok *ska-lib*)) (setq *ska-lib* (ska:buscar-lib pref)))
+  (if (null *ska-lib*) (progn (princ "\nSin libreria: proceso cancelado.") nil)
+    (progn
+      (princ (strcat "\nLibreria IEC: " *ska-lib*))
+      (if (not (tblsearch "BLOCK" "WD_M"))
+        (princ "\nAVISO: el dibujo no tiene el bloque WD_M. Cree el dibujo desde el proyecto de AutoCAD Electrical (plantilla IEC) para que sea un dibujo de Electrical."))
+      (if (not (tblsearch "LAYER" *ska-capa-cable*))
+        (entmake (list '(0 . "LAYER") '(100 . "AcDbSymbolTableRecord") '(100 . "AcDbLayerTableRecord")
+                       (cons 2 *ska-capa-cable*) '(70 . 0) '(62 . 5))))
+      (if (not (tblsearch "LAYER" *ska-capa-texto*))
+        (entmake (list '(0 . "LAYER") '(100 . "AcDbSymbolTableRecord") '(100 . "AcDbLayerTableRecord")
+                       (cons 2 *ska-capa-texto*) '(70 . 0) '(62 . 7))))
+      T)))
+
+;;; Comprueba que existan todos los bloques; devuelve la lista de faltantes
+(defun ska:verificar (bloques / falt)
+  (foreach b bloques
+    (if (and (not (tblsearch "BLOCK" b)) (not (findfile (strcat *ska-lib* b ".dwg"))))
+      (setq falt (cons b falt))))
+  (reverse falt))
+
+;;; ------------------------------------------------------------- insercion
+(defun ska:insertar (blk pt / f oldreq olddia oldos oldcmd)
+  (setq f (if (tblsearch "BLOCK" blk) blk (findfile (strcat *ska-lib* blk ".dwg"))))
+  (if (null f)
+    (progn (setq *ska-faltantes* (cons blk *ska-faltantes*)) nil)
+    (progn
+      (setq oldreq (getvar "ATTREQ") olddia (getvar "ATTDIA") oldos (getvar "OSMODE") oldcmd (getvar "CMDECHO"))
+      (setvar "ATTREQ" 0) (setvar "ATTDIA" 0) (setvar "OSMODE" 0) (setvar "CMDECHO" 0)
+      (command "_.-INSERT" f "_non" pt *ska-escala* *ska-escala* 0)
+      (setvar "ATTREQ" oldreq) (setvar "ATTDIA" olddia) (setvar "OSMODE" oldos) (setvar "CMDECHO" oldcmd)
+      (entlast))))
+
+(defun ska:attr (ent tag val / e d hecho)
+  (setq e (entnext ent))
+  (while (and e (= (cdr (assoc 0 (setq d (entget e)))) "ATTRIB"))
+    (if (= (strcase (cdr (assoc 2 d))) (strcase tag))
+      (progn (entmod (subst (cons 1 val) (assoc 1 d) d)) (setq hecho T)))
+    (setq e (entnext e)))
+  (entupd ent)
+  hecho)
+
+(defun ska:pt-attr (d)
+  (if (or (/= 0 (cdr (assoc 72 d))) (/= 0 (cdr (assoc 74 d))))
+    (cdr (assoc 11 d))
+    (cdr (assoc 10 d))))
+
+;;; Puntos de conexion X<dir>TERMnn; dir "2" = arriba, "8" = abajo
+(defun ska:terms (ent dir / e d out)
+  (setq e (entnext ent))
+  (while (and e (= (cdr (assoc 0 (setq d (entget e)))) "ATTRIB"))
+    (if (wcmatch (strcase (cdr (assoc 2 d))) (strcat "X" dir "TERM##"))
+      (setq out (cons (ska:pt-attr d) out)))
+    (setq e (entnext e)))
+  (reverse out))
+
+(defun ska:mas-cercano (pts ref / best dmin dd)
+  (foreach p pts
+    (setq dd (abs (- (car p) (car ref))))
+    (if (or (null dmin) (< dd dmin)) (setq dmin dd best p)))
+  best)
+
+;;; Punto de conexion superior / inferior de un componente (o su insercion)
+(defun ska:term-sup (ent ref / l) (setq l (ska:terms ent "2"))
+  (if l (ska:mas-cercano l ref) (cdr (assoc 10 (entget ent)))))
+(defun ska:term-inf (ent ref / l) (setq l (ska:terms ent "8"))
+  (if l (ska:mas-cercano l ref) (cdr (assoc 10 (entget ent)))))
+
+;;; ------------------------------------------------------------- cables
+(defun ska:2d (p) (list (car p) (cadr p) 0.0))
+
+(defun ska:linea (p1 p2)
+  (setq p1 (ska:2d p1) p2 (ska:2d p2))
+  (if (> (distance p1 p2) 1e-6)
+    (entmake (list '(0 . "LINE") (cons 8 *ska-capa-cable*) (cons 10 p1) (cons 11 p2)))))
+
+;;; Cable ortogonal: primero vertical desde p1, luego horizontal hasta p2
+(defun ska:orto (p1 p2 / pm)
+  (if (or (equal (car p1) (car p2) 1e-6) (equal (cadr p1) (cadr p2) 1e-6))
+    (ska:linea p1 p2)
+    (progn (setq pm (list (car p1) (cadr p2)))
+           (ska:linea p1 pm) (ska:linea pm p2))))
+
+(defun ska:ent (id) (cdr (assoc id *ska-ents*)))
+
+;;; Une el terminal superior del componente id con el punto pt (encima)
+(defun ska:une-sup (id pt / e) (if (setq e (ska:ent id)) (ska:orto (ska:term-sup e pt) pt)))
+;;; Une el terminal inferior del componente id con el punto pt (debajo)
+(defun ska:une-inf (id pt / e) (if (setq e (ska:ent id)) (ska:orto (ska:term-inf e pt) pt)))
+;;; Une inferior de A con superior de B
+(defun ska:une (a b / ea eb p1 p2)
+  (setq ea (ska:ent a) eb (ska:ent b))
+  (if (and ea eb)
+    (progn
+      (setq p1 (ska:term-inf ea (cdr (assoc 10 (entget eb))))
+            p2 (ska:term-sup eb p1))
+      (ska:orto p1 p2))))
+
+;;; ------------------------------------------------------------- componentes
+;;; attrs: lista de (TAG . valor)
+(defun ska:comp (id blk pt attrs / e)
+  (if (setq e (ska:insertar blk pt))
+    (progn
+      (foreach a attrs (ska:attr e (car a) (cdr a)))
+      (setq *ska-ents* (cons (cons id e) *ska-ents*))))
+  e)
+
+(defun ska:texto (s pt h al / d)
+  (entmake (list '(0 . "TEXT") (cons 8 *ska-capa-texto*) (cons 10 (ska:2d pt)) (cons 11 (ska:2d pt))
+                 (cons 40 h) (cons 1 s) (cons 72 al) '(73 . 2))))
+
+(defun ska:fin ()
+  (if *ska-faltantes*
+    (progn
+      (princ "\n*** Bloques no encontrados (no se insertaron): ")
+      (foreach b *ska-faltantes* (princ (strcat b " ")))
+      (princ "\nCorrija sus nombres en referencias/simbolos_iec.json y vuelva a generar.")))
+  (princ "\n\nListo. Pasos siguientes en AutoCAD Electrical:")
+  (princ "\n  1) Ficha Proyecto: 'Actualizar/Reetiquetar todo el proyecto' (Project-Wide Update/Retag): tags y referencias cruzadas.")
+  (princ "\n  2) Ficha Cables: 'Insertar numeros de cable' (AEWIRENO), opcion Proyecto o Dibujo.")
+  (princ "\n  3) Informes > Lista de materiales, componentes, cables, bornes...")
+  (princ))

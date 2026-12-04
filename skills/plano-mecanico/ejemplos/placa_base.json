@@ -1,0 +1,15 @@
+{
+  "tipo": "placa",
+  "titulo": "PLACA BASE DE MOTOR",
+  "material": "ACERO ASTM A36",
+  "norma": "GALVANIZADO EN CALIENTE ASTM A123",
+  "ancho": 220, "alto": 160, "espesor": 12, "radio_esquinas": 10,
+  "agujeros": [
+    {"x": 20, "y": 20, "d": 14}, {"x": 200, "y": 20, "d": 14}, {"x": 20, "y": 140, "d": 14}, {"x": 200, "y": 140, "d": 14},
+    {"x": 110, "y": 80, "d": 40, "tol": "H7"}
+  ],
+  "ranuras": [{"x": 60, "y": 130, "L": 30, "ancho": 11}, {"x": 130, "y": 130, "L": 30, "ancho": 11}],
+  "ra": 3.2,
+  "tolerancia_general": "m",
+  "membrete": {"dibujo": "J. D.", "fecha": "DIC 2026", "plano": "M-03"}
+}

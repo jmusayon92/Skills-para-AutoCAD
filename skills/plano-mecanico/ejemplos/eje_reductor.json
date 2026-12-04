@@ -1,0 +1,21 @@
+{
+  "tipo": "revolucion",
+  "titulo": "EJE DE SALIDA - REDUCTOR",
+  "material": "ACERO AISI 4140 BONIFICADO",
+  "norma": "TEMPLE Y REVENIDO 28-32 HRC",
+  "segmentos": [
+    {"d": 30, "L": 45, "tol": "k6", "ra": 0.8, "chaflan": 1, "chaflan_lado": "izq"},
+    {"d": 35, "L": 20, "tol": "k6", "ra": 0.8},
+    {"d": 45, "L": 12},
+    {"d": 40, "L": 55, "tol": "m6", "ra": 1.6},
+    {"d": 35, "L": 20, "tol": "k6", "ra": 0.8, "chaflan": 1, "chaflan_lado": "der"}
+  ],
+  "chaveteros": [
+    {"segmento": 0, "b": 8, "t1": 4, "L": 32},
+    {"segmento": 3, "b": 12, "t1": 5, "L": 40}
+  ],
+  "ra_general": 3.2,
+  "tolerancia_general": "m",
+  "proyeccion": "primer",
+  "membrete": {"empresa": "TALLER DE MANTENIMIENTO", "dibujo": "J. D.", "reviso": "-", "fecha": "DIC 2026", "plano": "M-01"}
+}

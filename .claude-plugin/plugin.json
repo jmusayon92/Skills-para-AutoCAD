@@ -1,0 +1,9 @@
+{
+  "name": "skills-autocad",
+  "version": "1.0.0",
+  "description": "Skills para AutoCAD en Windows (Perú): planta arquitectónica (RNE), plano mecánico (ISO), planos eléctricos inteligentes para AutoCAD Electrical (IEC) y P&ID industrial (ISA-5.1).",
+  "author": {"name": "Juan Diego Musayón"},
+  "homepage": "https://github.com/jmusayon92/Skills-para-AutoCAD",
+  "license": "MIT",
+  "keywords": ["autocad", "dxf", "autocad-electrical", "pid", "isa-5.1", "rne", "iso", "peru"]
+}

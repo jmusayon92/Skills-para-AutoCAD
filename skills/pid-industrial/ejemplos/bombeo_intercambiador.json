@@ -1,0 +1,345 @@
+{
+  "titulo": "P&ID - BOMBEO Y CALENTAMIENTO DE SOLUCIÓN",
+  "hoja": "A2",
+  "membrete": {
+    "empresa": "EMPRESA MINERA S.A.",
+    "proyecto": "PLANTA DE LIXIVIACIÓN",
+    "area": "ÁREA 100 - SOLUCIONES",
+    "plano": "PID-100-001",
+    "revision": "A",
+    "elaboro": "J. D.",
+    "reviso": "-",
+    "fecha": "DIC 2026"
+  },
+  "notas": [
+    "Dimensiones de tubería en pulgadas.",
+    "Especificación de tubería A1A: acero al carbono ASTM A106 Gr. B, clase 150.",
+    "Instrumentación según ANSI/ISA-5.1-2024.",
+    "Todas las válvulas manuales del mismo diámetro que la línea, salvo indicación."
+  ],
+  "equipos": [
+    {
+      "tag": "TK-101",
+      "tipo": "tanque_vertical",
+      "x": 70,
+      "y": 150,
+      "ancho": 40,
+      "alto": 80,
+      "servicio": "Tanque de solución",
+      "datos": [
+        "Ø 3.0 m x 4.5 m",
+        "50 m³ - ATM"
+      ],
+      "rotulo": [
+        70,
+        140
+      ]
+    },
+    {
+      "tag": "P-101",
+      "tipo": "bomba_centrifuga",
+      "x": 120,
+      "y": 120,
+      "servicio": "Bomba de solución",
+      "datos": [
+        "30 m³/h @ 35 m",
+        "7.5 kW"
+      ]
+    },
+    {
+      "tag": "E-101",
+      "tipo": "intercambiador",
+      "x": 200,
+      "y": 200,
+      "servicio": "Calentador de solución",
+      "datos": [
+        "150 kW"
+      ],
+      "rotulo": [
+        230,
+        182
+      ]
+    },
+    {
+      "tag": "TK-102",
+      "tipo": "tanque_vertical",
+      "x": 345,
+      "y": 128,
+      "ancho": 44,
+      "alto": 90,
+      "servicio": "Tanque de alimentación",
+      "datos": [
+        "60 m³"
+      ],
+      "rotulo": [
+        300,
+        118
+      ],
+      "agitador": true
+    }
+  ],
+  "valvulas_seguridad": [
+    {
+      "tag": "PSV-101",
+      "en": "TK-102.arriba_der",
+      "ajuste": "SET 3.5 kPa",
+      "servicio": "Alivio TK-102"
+    }
+  ],
+  "lineas": [
+    {
+      "id": "L1",
+      "diametro": 4,
+      "fluido": "SL",
+      "numero": "101",
+      "spec": "A1A",
+      "servicio": "Succión P-101",
+      "puntos": [
+        "TK-101.abajo",
+        [
+          70,
+          120
+        ],
+        "P-101.succion"
+      ],
+      "valvulas": [
+        {
+          "tipo": "compuerta",
+          "en": 0.7,
+          "tag": "HV-101"
+        }
+      ]
+    },
+    {
+      "id": "L2",
+      "diametro": 3,
+      "fluido": "SL",
+      "numero": "102",
+      "spec": "A1A",
+      "servicio": "Descarga P-101",
+      "puntos": [
+        "P-101.descarga",
+        [
+          129,
+          200
+        ],
+        "E-101.izq"
+      ],
+      "valvulas": [
+        {
+          "tipo": "retencion",
+          "en": 9
+        },
+        {
+          "tipo": "compuerta",
+          "en": 24,
+          "tag": "HV-102"
+        }
+      ]
+    },
+    {
+      "id": "L3",
+      "diametro": 3,
+      "fluido": "SL",
+      "numero": "103",
+      "spec": "A1A",
+      "aislamiento": "IH",
+      "servicio": "Solución caliente a TK-102",
+      "presion_op": "3.2 bar",
+      "temp_op": "45 °C",
+      "puntos": [
+        "E-101.der",
+        "TK-102.izq_alto"
+      ],
+      "valvulas": [
+        {
+          "tipo": "control",
+          "en": 70,
+          "tag": "FV-101",
+          "falla": "FC"
+        }
+      ]
+    },
+    {
+      "id": "L4",
+      "diametro": 2,
+      "fluido": "LPS",
+      "numero": "201",
+      "spec": "B1A",
+      "clase": "secundaria",
+      "servicio": "Vapor de baja",
+      "puntos": [
+        [
+          200,
+          260
+        ],
+        "E-101.arriba"
+      ],
+      "valvulas": [
+        {
+          "tipo": "globo",
+          "en": 0.4,
+          "tag": "HV-201"
+        }
+      ]
+    },
+    {
+      "id": "L5",
+      "diametro": 1,
+      "fluido": "CD",
+      "numero": "202",
+      "spec": "B1A",
+      "clase": "secundaria",
+      "servicio": "Condensado",
+      "puntos": [
+        "E-101.abajo",
+        [
+          200,
+          150
+        ]
+      ]
+    },
+    {
+      "id": "L6",
+      "diametro": 2,
+      "fluido": "VT",
+      "numero": "104",
+      "spec": "A1A",
+      "clase": "secundaria",
+      "servicio": "Venteo PSV-101",
+      "puntos": [
+        "PSV-101.salida",
+        {
+          "dx": 24
+        },
+        {
+          "dy": 30
+        }
+      ],
+      "desde": "PSV-101",
+      "hasta": "Atmósfera",
+      "etiqueta": [
+        383,
+        255
+      ]
+    },
+    {
+      "id": "L7",
+      "diametro": 4,
+      "fluido": "SL",
+      "numero": "105",
+      "spec": "A1A",
+      "servicio": "Salida TK-102",
+      "puntos": [
+        "TK-102.abajo",
+        [
+          345,
+          100
+        ],
+        [
+          360,
+          100
+        ]
+      ],
+      "hasta": "Unidad 200",
+      "valvulas": [
+        {
+          "tipo": "mariposa",
+          "en": 0.5,
+          "tag": "HV-105"
+        }
+      ]
+    }
+  ],
+  "instrumentos": [
+    {
+      "tag": "LT-101",
+      "ubicacion": "campo",
+      "x": 30,
+      "y": 166,
+      "proceso": "TK-101.izq_bajo",
+      "servicio": "Nivel TK-101",
+      "rango": "0-4.5 m"
+    },
+    {
+      "tag": "LIC-101",
+      "ubicacion": "dcs",
+      "x": 30,
+      "y": 250,
+      "servicio": "Nivel TK-101",
+      "notas": [
+        "LAH 90 %",
+        "LAL 10 %"
+      ]
+    },
+    {
+      "tag": "PI-101",
+      "ubicacion": "campo",
+      "x": 150,
+      "y": 166,
+      "proceso": {
+        "linea": "L2",
+        "en": 0.42
+      },
+      "servicio": "Descarga P-101",
+      "rango": "0-6 bar"
+    },
+    {
+      "tag": "FIT-101",
+      "ubicacion": "campo",
+      "x": 242,
+      "y": 250,
+      "proceso": {
+        "linea": "L3",
+        "en": 0.3
+      },
+      "servicio": "Caudal a TK-102",
+      "rango": "0-40 m³/h"
+    },
+    {
+      "tag": "FIC-101",
+      "ubicacion": "dcs",
+      "x": 278,
+      "y": 250,
+      "servicio": "Caudal a TK-102"
+    },
+    {
+      "tag": "TI-102",
+      "ubicacion": "campo",
+      "x": 306,
+      "y": 230,
+      "proceso": {
+        "linea": "L3",
+        "en": 0.85
+      },
+      "servicio": "Temp. solución",
+      "rango": "0-100 °C"
+    }
+  ],
+  "senales": [
+    {
+      "desde": "LT-101",
+      "hasta": "LIC-101",
+      "tipo": "electrica"
+    },
+    {
+      "desde": "FIT-101",
+      "hasta": "FIC-101",
+      "tipo": "electrica"
+    },
+    {
+      "desde": "FIC-101",
+      "hasta": "FV-101",
+      "tipo": "electrica"
+    }
+  ],
+  "conectores": [
+    {
+      "x": 360,
+      "y": 100,
+      "dir": "der",
+      "texto": "A UNIDAD 200",
+      "plano": "PID-200-001"
+    }
+  ]
+}

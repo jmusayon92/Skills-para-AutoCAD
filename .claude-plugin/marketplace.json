@@ -1,0 +1,12 @@
+{
+  "name": "skills-para-autocad",
+  "description": "Skills de Claude para AutoCAD: arquitectura, mecánica, eléctrica (AutoCAD Electrical) y P&ID.",
+  "owner": {"name": "Juan Diego Musayón"},
+  "plugins": [
+    {
+      "name": "skills-autocad",
+      "source": "./",
+      "description": "Planta arquitectónica, plano mecánico, planos eléctricos inteligentes (AutoCAD Electrical) y P&ID industrial."
+    }
+  ]
+}
