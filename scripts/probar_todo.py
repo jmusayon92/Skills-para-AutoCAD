@@ -11,6 +11,32 @@ out = os.path.abspath(args[0] if args else os.path.join(RAIZ, "salida"))
 png = "--png" in sys.argv
 os.makedirs(out, exist_ok=True)
 errores, n = [], 0
+
+
+def parentesis_ok(ruta):
+    """Comprueba que un .lsp tenga los paréntesis balanceados (ignora cadenas y comentarios)."""
+    s = open(ruta, encoding="ascii").read()
+    d, i, cad = 0, 0, False
+    while i < len(s):
+        c = s[i]
+        if cad:
+            if c == "\\":
+                i += 2
+                continue
+            if c == '"':
+                cad = False
+        elif c == ";":
+            while i < len(s) and s[i] != "\n":
+                i += 1
+            continue
+        elif c == '"':
+            cad = True
+        elif c in "()":
+            d += 1 if c == "(" else -1
+            if d < 0:
+                return False
+        i += 1
+    return d == 0 and not cad
 for skill in sorted(glob.glob(os.path.join(RAIZ, "skills", "*"))):
     gen = os.path.join(skill, "scripts", "generar.py")
     for js in sorted(glob.glob(os.path.join(skill, "ejemplos", "*.json"))):
@@ -24,6 +50,9 @@ for skill in sorted(glob.glob(os.path.join(RAIZ, "skills", "*"))):
         print(("OK   " if r.returncode == 0 else "FALLA") + f" {os.path.basename(skill)}/{os.path.basename(js)}")
         if r.returncode:
             errores.append(r.stderr[-800:])
+        for lsp in glob.glob(os.path.join(base, "*.lsp")):
+            if not parentesis_ok(lsp):
+                errores.append(f"paréntesis desbalanceados en {lsp}")
 for e in errores:
     print(e)
 print(f"{'OK' if not errores else 'ERRORES'}: {n - len(errores)} de {n} ejemplos generados en {out}")

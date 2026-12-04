@@ -55,7 +55,7 @@
                   (setq d (ska:norm (substr lin p)))
                   (if (and (ska:lib-ok d) (not (member (strcase d) (mapcar 'strcase out))))
                     (setq out (append out (list d)))))))
-            (close f)))))))
+            (close f))))))
   out)
 
 (defun ska:preferir (lista pref)
