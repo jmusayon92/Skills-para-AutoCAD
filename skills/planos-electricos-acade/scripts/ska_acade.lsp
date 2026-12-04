@@ -106,7 +106,7 @@
 
 ;;; Si un bloque no existe, busca uno equivalente de la misma familia en la libreria:
 ;;; primero NOMBRE*.dwg (p. ej. VLT1 -> VLT1G) y luego los 4 primeros caracteres (VLT1*).
-(setq *ska-sustitutos* nil)
+(setq *ska-sustitutos* nil *ska-modo* nil)
 (defun ska:existe (b) (or (tblsearch "BLOCK" b) (findfile (strcat *ska-lib* b ".dwg"))))
 (defun ska:sustituto (b / l)
   (cond ((cdr (assoc b *ska-sustitutos*)))
@@ -129,7 +129,10 @@
   (reverse falt))
 
 ;;; ------------------------------------------------------------- insercion
-(defun ska:insertar (blk pt / f oldreq olddia oldos oldcmd)
+(defun ska:api-p (f) (member (type f) '(SUBR USUBR EXRXSUBR)))
+;;; Inserta con la API de AutoCAD Electrical (c:wd_insym2) para que el bloque quede
+;;; registrado como componente; si la API no esta cargada, usa -INSERT.
+(defun ska:insertar (blk pt / f e oldreq olddia oldos oldcmd)
   (setq blk (ska:bloque blk))
   (setq f (if (tblsearch "BLOCK" blk) blk (findfile (strcat *ska-lib* blk ".dwg"))))
   (if (null f)
@@ -137,11 +140,21 @@
     (progn
       (setq oldreq (getvar "ATTREQ") olddia (getvar "ATTDIA") oldos (getvar "OSMODE") oldcmd (getvar "CMDECHO"))
       (setvar "ATTREQ" 0) (setvar "ATTDIA" 0) (setvar "OSMODE" 0) (setvar "CMDECHO" 0)
-      (command "_.-INSERT" f "_non" pt *ska-escala* *ska-escala* 0)
+      (if (ska:api-p c:wd_insym2)
+        (progn
+          (setq e (vl-catch-all-apply 'c:wd_insym2 (list f (ska:2d pt) nil nil)))
+          (if (or (vl-catch-all-error-p e) (/= (type e) 'ENAME)) (setq e nil))
+          (if e (setq *ska-modo* "API Electrical"))))
+      (if (null e)
+        (progn (command "_.-INSERT" f "_non" pt *ska-escala* *ska-escala* 0)
+               (setq e (entlast) *ska-modo* (if *ska-modo* *ska-modo* "INSERT"))))
       (setvar "ATTREQ" oldreq) (setvar "ATTDIA" olddia) (setvar "OSMODE" oldos) (setvar "CMDECHO" oldcmd)
-      (entlast))))
+      e)))
 
 (defun ska:attr (ent tag val / e d hecho)
+  (if (and (ska:api-p c:wd_modattrval)
+           (not (vl-catch-all-error-p (vl-catch-all-apply 'c:wd_modattrval (list ent tag val nil)))))
+    (setq hecho T))
   (setq e (entnext ent))
   (while (and e (= (cdr (assoc 0 (setq d (entget e)))) "ATTRIB"))
     (if (= (strcase (cdr (assoc 2 d))) (strcase tag))
@@ -225,8 +238,11 @@
       (princ "\n*** Bloques no encontrados (no se insertaron): ")
       (foreach b *ska-faltantes* (princ (strcat b " ")))
       (princ "\nCorrija sus nombres en referencias/simbolos_iec.json y vuelva a generar.")))
+  (if *ska-modo* (princ (strcat "\nModo de insercion: " *ska-modo*)))
+  (if (/= *ska-modo* "API Electrical")
+    (princ "\nAVISO: no se uso la API de Electrical. Abra el dibujo desde el proyecto (con WD_M) y vuelva a ejecutar."))
   (princ "\n\nListo. Pasos siguientes en AutoCAD Electrical:")
-  (princ "\n  1) Ficha Proyecto: 'Actualizar/Reetiquetar todo el proyecto' (Project-Wide Update/Retag): tags y referencias cruzadas.")
+  (princ "\n  1) Ficha Proyecto: 'Actualizar/Reetiquetar todo el proyecto': marque referencias cruzadas; NO marque reetiquetar componentes para conservar los tags del esquema.")
   (princ "\n  2) Ficha Cables: 'Insertar numeros de cable' (AEWIRENO), opcion Proyecto o Dibujo.")
   (princ "\n  3) Informes > Lista de materiales, componentes, cables, bornes...")
   (princ))
