@@ -20,21 +20,43 @@
 (setq *ska-ents* nil *ska-faltantes* nil)
 
 ;;; ------------------------------------------------------------- libreria
-(defun ska:lib-ok (dir) (and dir (findfile (strcat dir "VCR1.dwg"))))
+(defun ska:lib-ok (dir) (and dir (or (findfile (strcat dir "VCR1.dwg")) (findfile (strcat dir "HCR1.dwg")))))
 
-(defun ska:buscar-lib (pref / pub dir found)
-  (setq pub (getenv "PUBLIC"))
-  (foreach v '("2027" "2026" "2025" "2024" "2023")
-    (foreach l (list pref "IEC-60617" "IEC2")
-      (if (and (not found) pub)
-        (progn
-          (setq dir (strcat pub "\\Documents\\Autodesk\\Acade " v "\\Libs\\" l "\\"))
-          (if (ska:lib-ok dir) (setq found dir))))))
+;;; Busca la libreria IEC: recorre ...\Documents\Autodesk\Acade*\Libs\*IEC* (cualquier version),
+;;; luego la ruta de soporte de AutoCAD y, si no la encuentra, pide al usuario elegir un simbolo.
+(defun ska:subdirs (dir)
+  (if (vl-file-directory-p dir)
+    (vl-remove-if '(lambda (x) (member x '("." ".."))) (vl-directory-files dir nil -1))))
+
+(defun ska:buscar-lib (pref / raices acades libs dir found f)
+  (setq raices (list (strcat (if (getenv "PUBLIC") (getenv "PUBLIC") "C:\\Users\\Public") "\\Documents\\Autodesk\\")
+                     "C:\\Users\\Public\\Documents\\Autodesk\\"))
+  (foreach r raices
+    (if (not found)
+      (progn
+        ;; versiones de Electrical, de la mas nueva a la mas antigua
+        (setq acades (vl-sort (vl-remove-if-not '(lambda (d) (wcmatch (strcase d) "ACADE*")) (ska:subdirs r))
+                              '(lambda (a b) (> (strcase a) (strcase b)))))
+        (foreach a acades
+          (if (not found)
+            (progn
+              (setq libs (ska:subdirs (strcat r a "\\Libs\\")))
+              ;; primero la preferida, luego cualquier carpeta IEC, luego el resto
+              (setq libs (append (vl-remove-if-not '(lambda (l) (= (strcase l) (strcase pref))) libs)
+                                 (vl-remove-if-not '(lambda (l) (wcmatch (strcase l) "*IEC*")) libs)
+                                 libs))
+              (foreach l libs
+                (setq dir (strcat r a "\\Libs\\" l "\\"))
+                (if (and (not found) (ska:lib-ok dir)) (setq found dir)))))))))
+  (if (and (not found) (setq f (findfile "VCR1.dwg")))
+    (setq found (strcat (vl-filename-directory f) "\\")))
   (if (not found)
     (progn
       (princ "\nNo encontre la libreria IEC automaticamente.")
-      (setq dir (getfiled "Seleccione cualquier simbolo de su libreria IEC (por ejemplo VCR1.dwg)" "" "dwg" 0))
+      (setq dir (getfiled "Seleccione cualquier simbolo de su libreria IEC (por ejemplo VCR1.dwg)"
+                          (car raices) "dwg" 0))
       (if dir (setq found (strcat (vl-filename-directory dir) "\\")))))
+  (if found (setq *ska-lib* found))
   found)
 
 (defun ska:preparar (pref)
