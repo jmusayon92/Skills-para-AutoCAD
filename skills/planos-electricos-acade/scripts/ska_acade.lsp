@@ -104,6 +104,27 @@
         (princ "\nSe inserto el bloque WD_M (dibujo de AutoCAD Electrical)."))
       (princ "\nAVISO: falta WD_M y no se encontro WD_M.dwg; Electrical lo pedira al usar sus comandos (acepte)."))))
 
+;;; Electrical solo numera las lineas que estan en una "capa de cables" (atributo WIRELAYS de WD_M,
+;;; p. ej. RED*,BLK*,...). Si la capa de cables del esquema no esta en la lista, se agrega
+;;; (equivale a Propiedades del dibujo > Capas > Capas de cables).
+(defun ska:wdm-attr (tag / ss e d out)
+  (if (setq ss (ssget "_X" '((0 . "INSERT") (2 . "WD_M"))))
+    (progn
+      (setq e (entnext (ssname ss 0)))
+      (while (and e (= (cdr (assoc 0 (setq d (entget e)))) "ATTRIB"))
+        (if (= (strcase (cdr (assoc 2 d))) tag) (setq out d))
+        (setq e (entnext e)))))
+  out)
+(defun ska:registrar-capa (/ d v)
+  (if (setq d (ska:wdm-attr "WIRELAYS"))
+    (progn
+      (setq v (cdr (assoc 1 d)))
+      (if (not (and (/= v "") (wcmatch (strcase *ska-capa-cable*) (strcase v))))
+        (progn
+          (entmod (subst (cons 1 (if (= v "") *ska-capa-cable* (strcat v "," *ska-capa-cable*))) (assoc 1 d) d))
+          (princ (strcat "\nCapa '" *ska-capa-cable* "' registrada como capa de cables del dibujo (para AEWIRENO).")))))
+    (princ "\nAVISO: sin WD_M no se pudo registrar la capa de cables.")))
+
 (defun ska:preparar (pref)
   (if (not (ska:lib-ok *ska-lib*)) (setq *ska-lib* (ska:buscar-lib pref)))
   (if (null *ska-lib*) (progn (princ "\nSin libreria: proceso cancelado.") nil)
