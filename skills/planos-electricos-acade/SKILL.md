@@ -36,7 +36,7 @@ Normas y criterios: `referencias/normas.md`. Tipos de símbolo: `referencias/sim
 5. Entrega el `.lsp` (y los CSV) con estas instrucciones para el usuario:
    1. En AutoCAD Electrical, abre el proyecto y crea el dibujo DESDE el Administrador de proyectos
       (clic derecho en el proyecto → Nuevo dibujo, plantilla IEC) y acepta "Aplicar valores por defecto del
-      proyecto". Así el dibujo tiene WD_M y Electrical reconoce los símbolos insertados como componentes.
+      proyecto". Si aun así falta el bloque WD_M, `SKA_DIBUJAR` lo inserta en 0,0 desde la librería.
       Si el proyecto se creó con ajustes NEC, al crearlo elige "Copiar ajustes de" `IEC60617DEMO.wdp`
       (o ajusta Propiedades del proyecto → Formato de dibujo/Componentes al estilo IEC).
    2. `APPLOAD` → carga el `.lsp`. Escribe `SKA_VERIFICAR` (comprueba que existan todos los bloques).

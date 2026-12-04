@@ -89,13 +89,26 @@
   (if found (progn (setq *ska-lib* found) (setenv "SKA_LIB" found)))
   found)
 
+;;; WD_M: bloque invisible que convierte el dibujo en dibujo de AutoCAD Electrical. Si falta, se
+;;; inserta en 0,0 desde la libreria (WD_M.dwg esta en la libreria de simbolos por defecto).
+(defun ska:wdm (/ f oldreq oldos oldcmd)
+  (if (not (ssget "_X" '((0 . "INSERT") (2 . "WD_M"))))
+    (if (setq f (cond ((findfile (strcat *ska-lib* "WD_M.dwg")))
+                      ((findfile (strcat *ska-lib* "..\\WD_M.dwg")))
+                      ((findfile "WD_M.dwg"))))
+      (progn
+        (setq oldreq (getvar "ATTREQ") oldos (getvar "OSMODE") oldcmd (getvar "CMDECHO"))
+        (setvar "ATTREQ" 0) (setvar "OSMODE" 0) (setvar "CMDECHO" 0)
+        (command "_.-INSERT" f "_non" '(0.0 0.0 0.0) 1.0 1.0 0)
+        (setvar "ATTREQ" oldreq) (setvar "OSMODE" oldos) (setvar "CMDECHO" oldcmd)
+        (princ "\nSe inserto el bloque WD_M (dibujo de AutoCAD Electrical)."))
+      (princ "\nAVISO: falta WD_M y no se encontro WD_M.dwg; Electrical lo pedira al usar sus comandos (acepte)."))))
+
 (defun ska:preparar (pref)
   (if (not (ska:lib-ok *ska-lib*)) (setq *ska-lib* (ska:buscar-lib pref)))
   (if (null *ska-lib*) (progn (princ "\nSin libreria: proceso cancelado.") nil)
     (progn
       (princ (strcat "\nLibreria IEC: " *ska-lib*))
-      (if (not (tblsearch "BLOCK" "WD_M"))
-        (princ "\nAVISO: el dibujo no tiene el bloque WD_M. Cree el dibujo desde el proyecto de AutoCAD Electrical (plantilla IEC) para que sea un dibujo de Electrical."))
       (if (not (tblsearch "LAYER" *ska-capa-cable*))
         (entmake (list '(0 . "LAYER") '(100 . "AcDbSymbolTableRecord") '(100 . "AcDbLayerTableRecord")
                        (cons 2 *ska-capa-cable*) '(70 . 0) '(62 . 5))))
@@ -300,7 +313,7 @@
       (princ "\n*** Bloques no encontrados (no se insertaron): ")
       (foreach b *ska-faltantes* (princ (strcat b " ")))
       (princ "\nCorrija sus nombres en referencias/simbolos_iec.json y vuelva a generar.")))
-  (if (not (tblsearch "BLOCK" "WD_M"))
+  (if (not (ssget "_X" '((0 . "INSERT") (2 . "WD_M"))))
     (princ "\nAVISO: el dibujo no tiene WD_M; agreguelo al proyecto y acepte los valores por defecto del proyecto."))
   (princ "\n\nListo. Pasos siguientes en AutoCAD Electrical:")
   (princ "\n  1) Ficha Proyecto: 'Actualizar/Reetiquetar todo el proyecto': marque referencias cruzadas; NO marque reetiquetar componentes para conservar los tags del esquema.")
