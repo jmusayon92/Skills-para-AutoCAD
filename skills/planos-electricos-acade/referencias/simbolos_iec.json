@@ -109,11 +109,11 @@
       "prefijo_tag": "-F"
     },
     "lampara": {
-      "bloque": "VLT1",
+      "bloque": "VLT1A",
       "familia": "LT",
       "hijo": false,
       "dibujo": "lampara",
-      "verificado": false,
+      "verificado": true,
       "prefijo_tag": "-H"
     },
     "lampara_prueba": {
@@ -142,5 +142,5 @@
       "es_borne": true
     }
   },
-  "_probado": "Probado en AutoCAD Electrical 2027, libreria IEC2 (dic 2026): existen VPB11, VPB12, VCR1, VCR21, VCR22, VOL22. VLT1 no existe: el .lsp usa el primer VLT1* de la libreria."
+  "_probado": "Probado en AutoCAD Electrical 2027, libreria IEC2 (dic 2026): existen VPB11, VPB12, VCR1, VCR21, VCR22, VOL22, VLT1A (VLT1 no existe). Insercion con c:wd_insym2 confirmada. Si falta un bloque, el .lsp usa el primer NOMBRE* de la libreria."
 }
