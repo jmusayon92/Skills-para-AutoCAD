@@ -23,7 +23,7 @@
 (setq *ska-ents* nil *ska-faltantes* nil)
 
 ;;; ------------------------------------------------------------- libreria
-(defun ska:lib-ok (dir) (and dir (or (findfile (strcat dir "VCR1.dwg")) (findfile (strcat dir "HCR1.dwg")))))
+(defun ska:lib-ok (dir) (and dir (/= dir "") (or (findfile (strcat dir "VCR1.dwg")) (findfile (strcat dir "HCR1.dwg")))))
 
 ;;; Busca la libreria IEC: recorre ...\Documents\Autodesk\Acade*\Libs\*IEC* (cualquier version),
 ;;; luego la ruta de soporte de AutoCAD y, si no la encuentra, pide al usuario elegir un simbolo.
@@ -31,35 +31,65 @@
   (if (vl-file-directory-p dir)
     (vl-remove-if '(lambda (x) (member x '("." ".."))) (vl-directory-files dir nil -1))))
 
-(defun ska:buscar-lib (pref / raices acades libs dir found f)
-  (setq raices (list (strcat (if (getenv "PUBLIC") (getenv "PUBLIC") "C:\\Users\\Public") "\\Documents\\Autodesk\\")
-                     "C:\\Users\\Public\\Documents\\Autodesk\\"))
-  (foreach r raices
-    (if (not found)
-      (progn
-        ;; versiones de Electrical, de la mas nueva a la mas antigua
-        (setq acades (vl-sort (vl-remove-if-not '(lambda (d) (wcmatch (strcase d) "ACADE*")) (ska:subdirs r))
-                              '(lambda (a b) (> (strcase a) (strcase b)))))
-        (foreach a acades
-          (if (not found)
-            (progn
-              (setq libs (ska:subdirs (strcat r a "\\Libs\\")))
-              ;; primero la preferida, luego cualquier carpeta IEC, luego el resto
-              (setq libs (append (vl-remove-if-not '(lambda (l) (= (strcase l) (strcase pref))) libs)
-                                 (vl-remove-if-not '(lambda (l) (wcmatch (strcase l) "*IEC*")) libs)
-                                 libs))
-              (foreach l libs
-                (setq dir (strcat r a "\\Libs\\" l "\\"))
-                (if (and (not found) (ska:lib-ok dir)) (setq found dir)))))))))
+;;; Rutas de librerias escritas en los proyectos de Electrical (*.wdp) del usuario.
+;;; No depende del formato exacto del .wdp: toma cada texto con forma de ruta (C:/... o C:\...)
+;;; y se queda con las carpetas que contienen VCR1.dwg o HCR1.dwg.
+(defun ska:norm (d)
+  (setq d (vl-string-trim " \t\"" (vl-string-translate "/" "\\" d)))
+  (if (/= (substr d (strlen d)) "\\") (setq d (strcat d "\\")))
+  d)
+
+(defun ska:rutas-wdp (/ docs out f lin p d dirs)
+  (setq docs (getvar "MYDOCUMENTSPREFIX"))
+  (if (and docs (/= (substr docs (strlen docs)) "\\")) (setq docs (strcat docs "\\")))
+  (foreach a (vl-remove-if-not '(lambda (x) (wcmatch (strcase x) "ACADE*")) (ska:subdirs docs))
+    (setq dirs (list (strcat docs a "\\AeData\\proj\\")))
+    (foreach sd (ska:subdirs (car dirs)) (setq dirs (append dirs (list (strcat docs a "\\AeData\\proj\\" sd "\\")))))
+    (foreach dd dirs
+      (foreach w (vl-directory-files dd "*.wdp" 1)
+        (if (setq f (open (strcat dd w) "r"))
+          (progn
+            (while (setq lin (read-line f))
+              (if (and (setq p (vl-string-search ":" lin)) (> p 0))
+                (progn
+                  (setq d (ska:norm (substr lin p)))
+                  (if (and (ska:lib-ok d) (not (member (strcase d) (mapcar 'strcase out))))
+                    (setq out (append out (list d)))))))
+            (close f)))))))
+  out)
+
+(defun ska:preferir (lista pref)
+  (append (vl-remove-if-not '(lambda (d) (wcmatch (strcase d) (strcat "*\\" (strcase pref) "\\"))) lista)
+          (vl-remove-if-not '(lambda (d) (wcmatch (strcase d) "*IEC*")) lista)
+          lista))
+
+;;; Orden de busqueda: ruta recordada (SKA_LIB) -> librerias de los proyectos (.wdp) ->
+;;; ...\Documents\Autodesk\Acade*\Libs -> Program Files\Libs -> ruta de soporte -> pedir al usuario.
+(defun ska:buscar-lib (pref / raices cands dir found f pf)
+  (if (ska:lib-ok (getenv "SKA_LIB")) (setq found (getenv "SKA_LIB")))
+  (if (not found)
+    (foreach d (ska:preferir (ska:rutas-wdp) pref) (if (not found) (setq found d))))
+  (if (not found)
+    (progn
+      (setq raices (list (strcat (if (getenv "PUBLIC") (getenv "PUBLIC") "C:\\Users\\Public") "\\Documents\\Autodesk\\")))
+      (foreach r raices
+        (foreach a (vl-sort (vl-remove-if-not '(lambda (d) (wcmatch (strcase d) "ACADE*")) (ska:subdirs r))
+                            '(lambda (a b) (> (strcase a) (strcase b))))
+          (foreach l (ska:subdirs (strcat r a "\\Libs\\"))
+            (setq cands (append cands (list (strcat r a "\\Libs\\" l "\\")))))))
+      (setq pf (if (getenv "ProgramFiles") (getenv "ProgramFiles") "C:\\Program Files"))
+      (foreach l (ska:subdirs (strcat pf "\\Libs\\"))
+        (setq cands (append cands (list (strcat pf "\\Libs\\" l "\\")))))
+      (foreach d (ska:preferir cands pref) (if (and (not found) (ska:lib-ok d)) (setq found d)))))
   (if (and (not found) (setq f (findfile "VCR1.dwg")))
     (setq found (strcat (vl-filename-directory f) "\\")))
   (if (not found)
     (progn
       (princ "\nNo encontre la libreria IEC automaticamente.")
-      (setq dir (getfiled "Seleccione cualquier simbolo de su libreria IEC (por ejemplo VCR1.dwg)"
-                          (car raices) "dwg" 0))
+      (princ "\nVea la ruta en: Administrador de proyectos > Propiedades > Rutas de libreria > Librerias esquematicas.")
+      (setq dir (getfiled "Seleccione cualquier simbolo de su libreria IEC (por ejemplo VCR1.dwg)" "" "dwg" 0))
       (if dir (setq found (strcat (vl-filename-directory dir) "\\")))))
-  (if found (setq *ska-lib* found))
+  (if found (progn (setq *ska-lib* found) (setenv "SKA_LIB" found)))
   found)
 
 (defun ska:preparar (pref)
