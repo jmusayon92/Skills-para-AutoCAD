@@ -263,7 +263,7 @@ class Esquema:
         for s, p, hh, al in self.textos:
             txt.append(f"  (ska:texto {lisp_str(s)} {pt(p)} {hh} {al})")
         txt += ['  (command "_.UNDO" "_E")', "  (ska:fin))",
-                f'(princ "\\nSkill planos-electricos-acade: escriba SKA_VERIFICAR y luego SKA_DIBUJAR. ({clave})")',
+                f'(princ "\\nSkill planos-electricos-acade: escriba SKA_VERIFICAR y luego SKA_DIBUJAR (SKA_CABLES corrige la capa de cables). ({clave})")',
                 "(princ)"]
         data = ("\n".join(txt) + "\n").replace("\r\n", "\n").replace("\n", "\r\n")
         data.encode("ascii")  # garantiza ASCII puro

@@ -141,6 +141,27 @@
           (princ (strcat "\nCables en la capa '" *ska-capa-cable* "' (capa de cables del dibujo, para AEWIRENO)."))))))
   (princ))
 
+;;; SKA_CABLES: pasa a la capa de cables valida las lineas que quedaron en "WIRES" (dibujos hechos
+;;; con versiones anteriores) y muestra en que capas hay lineas. Luego ejecute AEWIRENO.
+(defun c:SKA_CABLES (/ ss i d n l c)
+  (setq *ska-capa-cable* "WIRES")
+  (ska:registrar-capa)
+  (setq n 0)
+  (if (and (/= (strcase *ska-capa-cable*) "WIRES") (setq ss (ssget "_X" '((8 . "WIRES")))))
+    (repeat (setq i (sslength ss))
+      (setq d (entget (ssname ss (setq i (1- i)))))
+      (entmod (subst (cons 8 *ska-capa-cable*) (assoc 8 d) d))
+      (setq n (1+ n))))
+  (princ (strcat "\nLineas movidas de WIRES a " *ska-capa-cable* ": " (itoa n)))
+  (if (setq ss (ssget "_X" '((0 . "LINE"))))
+    (repeat (setq i (sslength ss))
+      (setq c (cdr (assoc 8 (entget (ssname ss (setq i (1- i)))))))
+      (if (not (member c l)) (setq l (cons c l)))))
+  (princ "\nCapas con lineas: ")
+  (foreach c l (princ (strcat c " ")))
+  (princ "\nAhora ejecute AEWIRENO.")
+  (princ))
+
 (defun ska:preparar (pref)
   (if (not (ska:lib-ok *ska-lib*)) (setq *ska-lib* (ska:buscar-lib pref)))
   (if (null *ska-lib*) (progn (princ "\nSin libreria: proceso cancelado.") nil)
