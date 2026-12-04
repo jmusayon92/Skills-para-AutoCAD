@@ -25,7 +25,7 @@ Normas y criterios: `referencias/normas.md`. Tipos de símbolo: `referencias/sim
      `fabricante`, `catalogo`, `ubicacion`, `instalacion`, `valor`. Un contacto hijo usa el tag de su bobina.
    - Paralelo: `{"paralelo": [[...rama A...], [...rama B...]]}` (autorretención, mandos desde dos puntos).
    - `rieles`: nombres de los rieles (["L1","N"], ["+24V","0V"]). `hoja`: origen, riel_inferior, paso_x,
-     paso_y (mm), `libreria` ("IEC-60617" o "IEC2"), `escala` de inserción, `capa_cables` ("WIRES").
+     paso_y (mm; el script los sube solo si los textos no caben: paso_y ≥ 30, paso_x según la descripción más larga), `libreria` ("IEC-60617" o "IEC2"), `escala` de inserción, `capa_cables` ("WIRES").
    - `plc` (opcional): `{"modulos": [{"codigo": "1769-IQ16", "tag": "-A1", "nueva_hoja": false,
      "puntos": [{"direccion": "I:1/0", "desc": "...", "cable": "101", "bloque": "VPB11", "tag": "-S11",
      "desc_componente": "..."}]}]}`. Genera `<clave>_plc.csv` para Electrical: ficha Importar/Exportar datos →

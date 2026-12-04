@@ -18,7 +18,11 @@ import csv, json, os, sys, unicodedata
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MAPA = json.load(open(os.path.join(AQUI, "..", "referencias", "simbolos_iec.json"), encoding="utf-8"))["tipos"]
 
-HOJA_DEF = {"origen": [40.0, 262.0], "riel_inferior": 45.0, "paso_x": 25.0, "paso_y": 22.0,
+# Rotulado de cada componente (lo aplica el .lsp en AutoCAD): tag y descripciones a la izquierda del
+# conductor, alineados a la derecha a TXT_DX mm del eje; pines horizontales a la derecha del conductor.
+TXT_DX, H_TAG, H_DESC, ANCHO_CAR = 12.0, 3.0, 2.5, 0.9   # ANCHO_CAR: ancho de letra / altura
+PASO_Y_MIN = 30.0
+HOJA_DEF = {"origen": [40.0, 262.0], "riel_inferior": 45.0, "paso_x": 25.0, "paso_y": 30.0,
             "x_max": 395.0, "escala": 1.0, "libreria": "IEC-60617", "capa_cables": "WIRES"}
 
 
@@ -55,6 +59,7 @@ class Esquema:
     def __init__(self, d):
         self.d = d
         self.h = {**HOJA_DEF, **d.get("hoja", {})}
+        self.ajustar_pasos()
         self.comps = []          # dicts con id, tipo, bloque, pos, attrs
         self.ops = []            # operaciones lisp (texto)
         self.prev_lines = []     # cables para la vista previa
@@ -62,6 +67,29 @@ class Esquema:
         self.contador = {}
         self.tags_padre = set()
         self.n = 0
+
+    def _elementos(self, cadena):
+        for it in cadena:
+            if "paralelo" in it:
+                for r in it["paralelo"]:
+                    yield from self._elementos(r)
+            else:
+                yield it
+
+    def ajustar_pasos(self):
+        """Paso horizontal suficiente para que tags y descripciones no se encimen con la rama vecina."""
+        ancho = 0.0
+        for r in self.d.get("ramas", []):
+            for it in self._elementos(r["elementos"]):
+                desc = it.get("desc", [])
+                desc = [desc] if isinstance(desc, str) else desc
+                ancho = max([ancho, len(str(it.get("tag", "-XX0"))) * H_TAG * ANCHO_CAR]
+                            + [len(str(x)) * H_DESC * ANCHO_CAR for x in desc[:3]])
+        px_min = round(TXT_DX + ancho + 8.0)   # 8 mm: pines a la derecha del conductor + aire
+        for k, vmin in (("paso_x", px_min), ("paso_y", PASO_Y_MIN)):
+            if self.h[k] < vmin:
+                print(f"Nota: {k} sube de {self.h[k]:g} a {vmin:g} mm para que los textos no se encimen.")
+                self.h[k] = float(vmin)
 
     # tamaño de cadenas (en ranuras y columnas)
     def alto(self, cadena):
@@ -170,7 +198,7 @@ class Esquema:
         x0, ytop = h["origen"]
         ybot = h["riel_inferior"]
         ramas = self.d["ramas"]
-        x = x0 + h["paso_x"] * 0.6
+        x = x0 + max(h["paso_x"] * 0.6, h["paso_x"] - 8.0)
         xs = []
         for r in ramas:
             cad = r["elementos"]
@@ -213,6 +241,7 @@ class Esquema:
                ";;;      APPLOAD este archivo y escriba SKA_DIBUJAR.  SKA_VERIFICAR solo revisa la libreria.",
                runtime,
                f'(setq *ska-escala* {float(h["escala"]):.4f} *ska-capa-cable* {lisp_str(h["capa_cables"])})',
+               f"(setq *ska-txt* (list {TXT_DX} {H_TAG} {H_DESC}))",
                f"(setq *ska-bloques* (list {' '.join(lisp_str(b) for b in bloques)}))",
                "(defun c:SKA_VERIFICAR (/ f)",
                f'  (if (ska:preparar {lisp_str(h["libreria"])})',
@@ -312,9 +341,12 @@ class Esquema:
                     msp.add_lwpolyline([(x - 8, y - 1.5), (x - 5, y - 1.5), (x - 5, y + 1.5), (x - 8, y + 1.5)],
                                        close=True, dxfattribs={"layer": "SIMBOLOS"})
                     L((x - 5, y), (x + 1.2, y))
-            T(c["tag"], (x + 5, y + 1.5), 2.5)
-            if c["desc"]:
-                T(" ".join(c["desc"]).upper(), (x + 5, y - 1.8), 1.6, lay="TEXTO")
+            T(c["tag"], (x - TXT_DX, y + 2.0), H_TAG, TA.MIDDLE_RIGHT)
+            for i, s_ in enumerate(c["desc"][:3]):
+                T(s_.upper(), (x - TXT_DX, y - 2.5 - 3.5 * i), H_DESC, TA.MIDDLE_RIGHT, "TEXTO")
+            for k_, v_ in c["attrs"]:
+                if k_ in ("TERM01", "TERM02"):
+                    T(v_, (x + 1.5, y + (4 if k_ == "TERM01" else -4)), 2.0, TA.MIDDLE_LEFT, "TEXTO")
         for s, p, hh, al in self.textos:
             T(s, p, hh, {0: TA.MIDDLE_LEFT, 1: TA.MIDDLE_CENTER, 2: TA.MIDDLE_RIGHT}[al], "TEXTO")
         # hoja A3 de referencia

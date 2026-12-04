@@ -221,10 +221,49 @@
 
 ;;; ------------------------------------------------------------- componentes
 ;;; attrs: lista de (TAG . valor)
+;;; Rotulado ordenado: tag y descripciones a la izquierda del conductor (alineados a la derecha),
+;;; pines horizontales a la derecha del conductor, a la altura de su punto de conexion.
+(if (null *ska-txt*) (setq *ska-txt* (list 12.0 3.0 2.5)))
+(defun ska:pon (d pares)
+  (foreach pr pares
+    (setq d (if (assoc (car pr) d) (subst pr (assoc (car pr) d) d) (append d (list pr)))))
+  (entmod d))
+(defun ska:mover-attr (d p h al)
+  (ska:pon d (list (cons 10 p) (cons 11 p) (cons 40 h) (cons 50 0.0) (cons 72 al) (cons 74 2))))
+(defun ska:conexiones (ent / e d tg out)
+  (setq e (entnext ent))
+  (while (and e (= (cdr (assoc 0 (setq d (entget e)))) "ATTRIB"))
+    (setq tg (strcase (cdr (assoc 2 d))))
+    (if (wcmatch tg "X#TERM##")
+      (setq out (cons (list (substr tg 3) (substr tg 2 1) (ska:pt-attr d)) out)))
+    (setq e (entnext e)))
+  out)
+(defun ska:ordenar (ent / ip ax iy e d tg dx ht hd l pc cx)
+  (setq ip (cdr (assoc 10 (entget ent))) l (append (ska:terms ent "2") (ska:terms ent "8"))
+        ax (if l (car (car l)) (car ip)) iy (cadr ip)
+        dx (car *ska-txt*) ht (cadr *ska-txt*) hd (caddr *ska-txt*) cx (ska:conexiones ent))
+  (setq e (entnext ent))
+  (while (and e (= (cdr (assoc 0 (setq d (entget e)))) "ATTRIB"))
+    (setq tg (strcase (cdr (assoc 2 d))))
+    (if (and (= 0 (logand 1 (cdr (assoc 70 d)))) (/= "" (cdr (assoc 1 d))))
+      (cond
+        ((member tg '("TAG1" "TAG2" "TAGSTRIP"))
+         (ska:mover-attr d (list (- ax dx) (+ iy 2.0) 0.0) ht 2))
+        ((wcmatch tg "DESC#")
+         (ska:mover-attr d (list (- ax dx) (- iy 2.5 (* 3.5 (1- (atoi (substr tg 5))))) 0.0) hd 2))
+        ((wcmatch tg "TERM##")
+         (if (setq pc (assoc tg cx))
+           (setq pc (list (+ ax 1.5) (if (= (cadr pc) "2") (- (cadr (caddr pc)) 2.0) (+ (cadr (caddr pc)) 2.0)) 0.0))
+           (setq pc (list (+ ax 1.5) (cadr (ska:pt-attr d)) 0.0)))
+         (ska:mover-attr d pc 2.0 0))))
+    (setq e (entnext e)))
+  (entupd ent))
+
 (defun ska:comp (id blk pt attrs / e)
   (if (setq e (ska:insertar blk pt))
     (progn
       (foreach a attrs (ska:attr e (car a) (cdr a)))
+      (ska:ordenar e)
       (setq *ska-ents* (cons (cons id e) *ska-ents*))))
   e)
 

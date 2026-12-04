@@ -3,7 +3,7 @@
   "titulo": "ARRANQUE DIRECTO BOMBA P-101 - CIRCUITO DE MANDO",
   "tension_mando": "220 VAC 60 Hz",
   "rieles": ["L1", "N"],
-  "hoja": {"origen": [40, 262], "riel_inferior": 45, "paso_x": 30, "paso_y": 24, "libreria": "IEC-60617"},
+  "hoja": {"origen": [40, 262], "riel_inferior": 45, "libreria": "IEC-60617"},
   "ramas": [
     {
       "titulo": "Mando -KM1",
