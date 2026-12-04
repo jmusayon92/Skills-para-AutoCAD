@@ -49,7 +49,8 @@ térmico NC 95-96, NA 97-98; lámpara X1/X2.
 ## Tipos disponibles
 pulsador_na, pulsador_nc, seta_emergencia, selector_na, final_carrera_na/nc, bobina, contacto_na/nc,
 bobina_temporizador, contacto_temp_na/nc, termico_nc, lampara, lampara_prueba, fusible, borne.
-Si un bloque no existe en la librería del usuario, `SKA_VERIFICAR` lo dice: corrige el nombre en
+Si un bloque no existe, el .lsp usa uno de la misma familia (p. ej. VLT1 → VLT1G) y lo avisa. Si no hay
+ninguno, `SKA_VERIFICAR` lo dice: corrige el nombre en
 `referencias/simbolos_iec.json` (o usa `"bloque": "NOMBRE"` en el elemento) y vuelve a generar.
 
 ## Límites (dilos con honestidad)

@@ -107,15 +107,33 @@
                        (cons 2 *ska-capa-texto*) '(70 . 0) '(62 . 7))))
       T)))
 
-;;; Comprueba que existan todos los bloques; devuelve la lista de faltantes
-(defun ska:verificar (bloques / falt)
+;;; Si un bloque no existe, busca uno equivalente de la misma familia en la libreria:
+;;; primero NOMBRE*.dwg (p. ej. VLT1 -> VLT1G) y luego los 4 primeros caracteres (VLT1*).
+(setq *ska-sustitutos* nil)
+(defun ska:existe (b) (or (tblsearch "BLOCK" b) (findfile (strcat *ska-lib* b ".dwg"))))
+(defun ska:sustituto (b / l)
+  (cond ((cdr (assoc b *ska-sustitutos*)))
+        ((setq l (vl-directory-files *ska-lib* (strcat b "?*.dwg") 1)))
+        ((setq l (vl-directory-files *ska-lib* (strcat (substr b 1 (min 4 (strlen b))) "*.dwg") 1))))
+  (if (and l (listp l))
+    (progn (setq l (vl-filename-base (car (vl-sort l '<))))
+           (setq *ska-sustitutos* (cons (cons b l) *ska-sustitutos*))
+           l)
+    (cdr (assoc b *ska-sustitutos*))))
+(defun ska:bloque (b / s) (if (ska:existe b) b (if (setq s (ska:sustituto b)) s b)))
+
+;;; Comprueba los bloques; informa sustitutos y devuelve la lista de los que faltan sin reemplazo
+(defun ska:verificar (bloques / falt s)
   (foreach b bloques
-    (if (and (not (tblsearch "BLOCK" b)) (not (findfile (strcat *ska-lib* b ".dwg"))))
-      (setq falt (cons b falt))))
+    (if (not (ska:existe b))
+      (if (setq s (ska:sustituto b))
+        (princ (strcat "\nAviso: " b " no existe; se usara " s " (misma familia)."))
+        (setq falt (cons b falt)))))
   (reverse falt))
 
 ;;; ------------------------------------------------------------- insercion
 (defun ska:insertar (blk pt / f oldreq olddia oldos oldcmd)
+  (setq blk (ska:bloque blk))
   (setq f (if (tblsearch "BLOCK" blk) blk (findfile (strcat *ska-lib* blk ".dwg"))))
   (if (null f)
     (progn (setq *ska-faltantes* (cons blk *ska-faltantes*)) nil)

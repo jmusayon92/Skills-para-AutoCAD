@@ -3,22 +3,144 @@
   "_convencion": "Posicion 1: H/V (orientacion). 2-3: familia (PB, CR, LS, LT...). 4: 1 = padre o independiente, 2 = hijo. 5: 1 = NA, 2 = NC.",
   "_fuente": "https://help.autodesk.com/cloudhelp/2020/ENU/AutoCAD-Electrical/files/GUID-426D2FCD-D82A-4FB7-A657-28D8B2EC336D.htm",
   "tipos": {
-    "pulsador_na":        {"bloque": "VPB11", "familia": "PB", "hijo": false, "dibujo": "pulsador_na", "verificado": true,  "prefijo_tag": "-S"},
-    "pulsador_nc":        {"bloque": "VPB12", "familia": "PB", "hijo": false, "dibujo": "pulsador_nc", "verificado": false, "prefijo_tag": "-S"},
-    "seta_emergencia":    {"bloque": "VPB12", "familia": "PB", "hijo": false, "dibujo": "pulsador_nc", "verificado": false, "prefijo_tag": "-S", "nota": "Reemplaza por el bloque de seta (mushroom) de tu libreria si existe"},
-    "selector_na":        {"bloque": "VSS11", "familia": "SS", "hijo": false, "dibujo": "contacto_na", "verificado": false, "prefijo_tag": "-S"},
-    "final_carrera_na":   {"bloque": "VLS11", "familia": "LS", "hijo": false, "dibujo": "contacto_na", "verificado": true,  "prefijo_tag": "-B"},
-    "final_carrera_nc":   {"bloque": "VLS12", "familia": "LS", "hijo": false, "dibujo": "contacto_nc", "verificado": false, "prefijo_tag": "-B"},
-    "bobina":             {"bloque": "VCR1",  "familia": "CR", "hijo": false, "dibujo": "bobina",      "verificado": true,  "prefijo_tag": "-KM"},
-    "contacto_na":        {"bloque": "VCR21", "familia": "CR", "hijo": true,  "dibujo": "contacto_na", "verificado": true,  "prefijo_tag": "-KM"},
-    "contacto_nc":        {"bloque": "VCR22", "familia": "CR", "hijo": true,  "dibujo": "contacto_nc", "verificado": true,  "prefijo_tag": "-KM"},
-    "bobina_temporizador":{"bloque": "VTD1",  "familia": "TD", "hijo": false, "dibujo": "bobina_t",    "verificado": false, "prefijo_tag": "-KT"},
-    "contacto_temp_na":   {"bloque": "VTD21", "familia": "TD", "hijo": true,  "dibujo": "contacto_na", "verificado": false, "prefijo_tag": "-KT"},
-    "contacto_temp_nc":   {"bloque": "VTD22", "familia": "TD", "hijo": true,  "dibujo": "contacto_nc", "verificado": false, "prefijo_tag": "-KT"},
-    "termico_nc":         {"bloque": "VOL22", "familia": "OL", "hijo": true,  "dibujo": "termico_nc",  "verificado": false, "prefijo_tag": "-F"},
-    "lampara":            {"bloque": "VLT1",  "familia": "LT", "hijo": false, "dibujo": "lampara",     "verificado": false, "prefijo_tag": "-H"},
-    "lampara_prueba":     {"bloque": "VLT1RP","familia": "LT", "hijo": false, "dibujo": "lampara",     "verificado": true,  "prefijo_tag": "-H"},
-    "fusible":            {"bloque": "VFU1",  "familia": "FU", "hijo": false, "dibujo": "fusible",     "verificado": false, "prefijo_tag": "-F"},
-    "borne":              {"bloque": "VT0001","familia": "T",  "hijo": false, "dibujo": "borne",       "verificado": false, "prefijo_tag": "-X", "es_borne": true}
-  }
+    "pulsador_na": {
+      "bloque": "VPB11",
+      "familia": "PB",
+      "hijo": false,
+      "dibujo": "pulsador_na",
+      "verificado": true,
+      "prefijo_tag": "-S"
+    },
+    "pulsador_nc": {
+      "bloque": "VPB12",
+      "familia": "PB",
+      "hijo": false,
+      "dibujo": "pulsador_nc",
+      "verificado": true,
+      "prefijo_tag": "-S"
+    },
+    "seta_emergencia": {
+      "bloque": "VPB12",
+      "familia": "PB",
+      "hijo": false,
+      "dibujo": "pulsador_nc",
+      "verificado": false,
+      "prefijo_tag": "-S",
+      "nota": "Reemplaza por el bloque de seta (mushroom) de tu libreria si existe"
+    },
+    "selector_na": {
+      "bloque": "VSS11",
+      "familia": "SS",
+      "hijo": false,
+      "dibujo": "contacto_na",
+      "verificado": false,
+      "prefijo_tag": "-S"
+    },
+    "final_carrera_na": {
+      "bloque": "VLS11",
+      "familia": "LS",
+      "hijo": false,
+      "dibujo": "contacto_na",
+      "verificado": true,
+      "prefijo_tag": "-B"
+    },
+    "final_carrera_nc": {
+      "bloque": "VLS12",
+      "familia": "LS",
+      "hijo": false,
+      "dibujo": "contacto_nc",
+      "verificado": false,
+      "prefijo_tag": "-B"
+    },
+    "bobina": {
+      "bloque": "VCR1",
+      "familia": "CR",
+      "hijo": false,
+      "dibujo": "bobina",
+      "verificado": true,
+      "prefijo_tag": "-KM"
+    },
+    "contacto_na": {
+      "bloque": "VCR21",
+      "familia": "CR",
+      "hijo": true,
+      "dibujo": "contacto_na",
+      "verificado": true,
+      "prefijo_tag": "-KM"
+    },
+    "contacto_nc": {
+      "bloque": "VCR22",
+      "familia": "CR",
+      "hijo": true,
+      "dibujo": "contacto_nc",
+      "verificado": true,
+      "prefijo_tag": "-KM"
+    },
+    "bobina_temporizador": {
+      "bloque": "VTD1",
+      "familia": "TD",
+      "hijo": false,
+      "dibujo": "bobina_t",
+      "verificado": false,
+      "prefijo_tag": "-KT"
+    },
+    "contacto_temp_na": {
+      "bloque": "VTD21",
+      "familia": "TD",
+      "hijo": true,
+      "dibujo": "contacto_na",
+      "verificado": false,
+      "prefijo_tag": "-KT"
+    },
+    "contacto_temp_nc": {
+      "bloque": "VTD22",
+      "familia": "TD",
+      "hijo": true,
+      "dibujo": "contacto_nc",
+      "verificado": false,
+      "prefijo_tag": "-KT"
+    },
+    "termico_nc": {
+      "bloque": "VOL22",
+      "familia": "OL",
+      "hijo": true,
+      "dibujo": "termico_nc",
+      "verificado": true,
+      "prefijo_tag": "-F"
+    },
+    "lampara": {
+      "bloque": "VLT1",
+      "familia": "LT",
+      "hijo": false,
+      "dibujo": "lampara",
+      "verificado": false,
+      "prefijo_tag": "-H"
+    },
+    "lampara_prueba": {
+      "bloque": "VLT1RP",
+      "familia": "LT",
+      "hijo": false,
+      "dibujo": "lampara",
+      "verificado": true,
+      "prefijo_tag": "-H"
+    },
+    "fusible": {
+      "bloque": "VFU1",
+      "familia": "FU",
+      "hijo": false,
+      "dibujo": "fusible",
+      "verificado": false,
+      "prefijo_tag": "-F"
+    },
+    "borne": {
+      "bloque": "VT0001",
+      "familia": "T",
+      "hijo": false,
+      "dibujo": "borne",
+      "verificado": false,
+      "prefijo_tag": "-X",
+      "es_borne": true
+    }
+  },
+  "_probado": "Probado en AutoCAD Electrical 2027, libreria IEC2 (dic 2026): existen VPB11, VPB12, VCR1, VCR21, VCR22, VOL22. VLT1 no existe: el .lsp usa el primer VLT1* de la libreria."
 }
