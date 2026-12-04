@@ -115,15 +115,31 @@
         (if (= (strcase (cdr (assoc 2 d))) tag) (setq out d))
         (setq e (entnext e)))))
   out)
-(defun ska:registrar-capa (/ d v)
+;;; Modificar WIRELAYS no basta (Electrical guarda la configuracion en memoria). Por eso, si la capa
+;;; pedida no coincide con WIRELAYS, se dibujan los cables en una capa que si coincide:
+;;; patron "BLK*" -> "BLK_WIRES" (se prefiere BLK; si no, el primer patron de la lista).
+(defun ska:patrones (v / out i)
+  (while (setq i (vl-string-search "," v))
+    (setq out (cons (substr v 1 i) out) v (substr v (+ i 2))))
+  (reverse (if (/= v "") (cons v out) out)))
+(defun ska:registrar-capa (/ d v pats p nueva)
   (if (setq d (ska:wdm-attr "WIRELAYS"))
     (progn
-      (setq v (cdr (assoc 1 d)))
-      (if (not (and (/= v "") (wcmatch (strcase *ska-capa-cable*) (strcase v))))
+      (setq v (strcase (cdr (assoc 1 d))))
+      (if (not (and (/= v "") (wcmatch (strcase *ska-capa-cable*) v)))
         (progn
-          (entmod (subst (cons 1 (if (= v "") *ska-capa-cable* (strcat v "," *ska-capa-cable*))) (assoc 1 d) d))
-          (princ (strcat "\nCapa '" *ska-capa-cable* "' registrada como capa de cables del dibujo (para AEWIRENO).")))))
-    (princ "\nAVISO: sin WD_M no se pudo registrar la capa de cables.")))
+          (setq pats (ska:patrones v)
+                p (cond ((car (vl-remove-if-not '(lambda (x) (wcmatch "BLK_WIRES" x)) pats))) ((car pats))))
+          (if p
+            (progn
+              (setq nueva (if (wcmatch "BLK_WIRES" p) "BLK_WIRES" (strcat (vl-string-right-trim "*?#" p) "_WIRES")))
+              (if (wcmatch nueva p) (setq *ska-capa-cable* nueva)))
+            (entmod (subst (cons 1 *ska-capa-cable*) (assoc 1 d) d)))
+          (if (not (tblsearch "LAYER" *ska-capa-cable*))
+            (entmake (list '(0 . "LAYER") '(100 . "AcDbSymbolTableRecord") '(100 . "AcDbLayerTableRecord")
+                           (cons 2 *ska-capa-cable*) '(70 . 0) '(62 . 5))))
+          (princ (strcat "\nCables en la capa '" *ska-capa-cable* "' (capa de cables del dibujo, para AEWIRENO)."))))))
+  (princ))
 
 (defun ska:preparar (pref)
   (if (not (ska:lib-ok *ska-lib*)) (setq *ska-lib* (ska:buscar-lib pref)))
