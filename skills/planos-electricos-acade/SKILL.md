@@ -34,12 +34,15 @@ Normas y criterios: `referencias/normas.md`. Tipos de símbolo: `referencias/sim
 3. Ejecuta: `python <carpeta de la skill>/scripts/generar.py datos.json carpeta_salida --png`
 4. Revisa la vista previa PNG (topología, tags, paralelos) y corrige el JSON si hace falta.
 5. Entrega el `.lsp` (y los CSV) con estas instrucciones para el usuario:
-   1. En AutoCAD Electrical, abre el proyecto y crea el dibujo DESDE el Administrador de proyectos
-      (clic derecho en el proyecto → Nuevo dibujo, plantilla IEC) y acepta "Aplicar valores por defecto del
-      proyecto". Si falta el bloque WD_M, `SKA_DIBUJAR` se detiene y pide dejar que Electrical lo inserte (Actualizar/Reetiquetar → aviso WD_M → OK con ajustes del proyecto); no se inserta desde la librería porque sus valores por defecto dan números de cable "?D". Además registra la capa de cables (`WIRES`) en la lista de capas de cables del dibujo (WIRELAYS) para que `AEWIRENO` numere (los cables van a una capa que el dibujo ya acepta, p. ej. `BLK_WIRES`; en dibujos antiguos, `SKA_CABLES` mueve las líneas de `WIRES`).
-      Las referencias cruzadas usan la cuadrícula X-Y o la escalera de la plantilla: si salen como "0G", configura el origen X-Y en Propiedades del dibujo → Formato de dibujo.
-      Si el proyecto se creó con ajustes NEC, al crearlo elige "Copiar ajustes de" `IEC60617DEMO.wdp`
-      (o ajusta Propiedades del proyecto → Formato de dibujo/Componentes al estilo IEC).
+   1. **Proyecto con ajustes IEC (probado en AcE 2027):** Proyecto → Nuevo proyecto → "Copiar ajustes de"
+      `IEC60617DEMO.wdp` (Documentos\Acade 20xx\AeData\proj\IEC60617DEMO). Proyectos con ajustes dañados o
+      NEC (p. ej. WD_M con valores "LOCBOX") dan números de cable "?D" y referencias "?LOCBOX?".
+      Luego clic derecho en el proyecto → Nuevo dibujo y acepta los valores por defecto del proyecto.
+      Si falta el bloque WD_M, `SKA_DIBUJAR` se detiene y pide dejar que Electrical lo inserte
+      (Actualizar/Reetiquetar → aviso WD_M → OK). Los cables se dibujan en una capa que el dibujo ya acepta
+      como capa de cables (p. ej. `BLK_WIRES`); `SKA_CABLES` corrige dibujos antiguos con cables en `WIRES`.
+      Tamaño de números de cable: Propiedades del dibujo → Formato de dibujo → Multiplicador de escala = 1
+      (los símbolos se insertan a escala 1; `SKA_DIBUJAR` avisa si el dibujo tiene otro valor).
    2. `APPLOAD` → carga el `.lsp`. Escribe `SKA_VERIFICAR` (comprueba que existan todos los bloques).
    3. Escribe `SKA_DIBUJAR`. Todo queda en un solo paso de deshacer.
    4. Ficha Proyecto → "Actualizar/Reetiquetar todo el proyecto": marca referencias cruzadas y NO marques

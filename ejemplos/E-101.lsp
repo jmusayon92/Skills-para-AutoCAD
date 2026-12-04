@@ -431,7 +431,15 @@
     (setq e (entnext e)))
   v)
 
+(defun ska:escala-aviso (/ d v)
+  (if (and (setq d (ska:wdm-attr "FEATURE_SCL")) (setq v (atof (cdr (assoc 1 d)))) (> v 0)
+           (> (abs (- v *ska-escala*)) 0.01))
+    (princ (strcat "\nAVISO: el multiplicador de escala del dibujo es " (rtos v 2 2)
+                   "; los numeros de cable saldran " (rtos (/ v *ska-escala*) 2 1)
+                   " veces mas grandes que los simbolos. Cambielo a 1 en Propiedades del dibujo > Formato de dibujo."))))
+
 (defun ska:fin ()
+  (ska:escala-aviso)
   (ska:validar)
   (if *ska-faltantes*
     (progn

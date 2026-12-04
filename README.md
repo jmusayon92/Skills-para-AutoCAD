@@ -57,7 +57,7 @@ AutoCAD 2018 o superior para abrir los DXF. AutoCAD Electrical 2023-2027 para la
 ## Cómo funciona el eléctrico inteligente
 Un DXF común no se vuelve "inteligente" en AutoCAD Electrical, y su importación desde Excel solo actualiza
 componentes que ya existen. Por eso la skill genera un archivo `.lsp`:
-1. En AutoCAD Electrical, abre tu proyecto y crea un dibujo con la plantilla IEC.
+1. En AutoCAD Electrical, crea el proyecto copiando los ajustes de `IEC60617DEMO.wdp` y agrega un dibujo nuevo.
 2. `APPLOAD` → carga el `.lsp` → escribe `SKA_VERIFICAR` y luego `SKA_DIBUJAR`.
 3. Ficha Proyecto → "Actualizar/Reetiquetar todo el proyecto" y luego "Insertar números de cable" (`AEWIRENO`).
 4. Ya puedes sacar informes: lista de materiales, componentes, cables y bornes.
