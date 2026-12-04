@@ -187,19 +187,25 @@
           (princ (strcat "\nCables en la capa '" *ska-capa-cable* "' (capa de cables del dibujo, para AEWIRENO)."))))))
   (princ))
 
-;;; Algunos WD_M (plantillas antiguas) traen valores corridos: XREF_TBL* y WNUM_* = "LOCBOX".
-;;; Con eso Electrical muestra numeros de cable "?D" y tablas "?LOCBOX?". Se dejan vacios (valor por defecto).
-(defun ska:sanear-wdm (/ ss e d n tg i)
+;;; El WD_M de la libreria IEC2 antigua deja XREF_TBL* y WNUM_* = "LOCBOX" (valores corridos).
+;;; Con eso Electrical numera cables "?D" y muestra tablas "?LOCBOX?". Se reponen los valores por
+;;; defecto de Electrical (los mismos de IEC60617DEMO.wdp, lineas ?[69] a ?[76]).
+(setq *ska-wdm-def*
+  '(("XREF_TBLSTYLE" . "ACE-METRIC") ("XREF_TBLTITLE" . "%T") ("XREF_TBLINDEX" . "1,2,3,5")
+    ("XREF_TBLFLDNAMS" . "W1,T1,TYPE,T2,W2,REF,SH,SHDWGNAM,FILENAME,FULLFILENAME")
+    ("XREF_TBLCOLJUST" . "MC,MC,MC,MC,MC,MC,MC,MC,L,L") ("WNUM_OFFSET" . "0.0") ("WNUM_FLAGS" . "1")
+    ("WNUM_GAP" . "0.000000,1.000000,0.000000")))
+(defun ska:sanear-wdm (/ ss e d n tg v i)
   (setq n 0)
   (if (setq ss (ssget "_X" '((0 . "INSERT") (2 . "WD_M"))))
     (repeat (setq i (sslength ss))
       (setq e (entnext (ssname ss (setq i (1- i)))))
       (while (and e (= (cdr (assoc 0 (setq d (entget e)))) "ATTRIB"))
-        (setq tg (strcase (cdr (assoc 2 d))))
-        (if (and (wcmatch tg "XREF_TBL*,WNUM_*") (= (strcase (cdr (assoc 1 d))) "LOCBOX"))
-          (progn (entmod (subst (cons 1 "") (assoc 1 d) d)) (setq n (1+ n))))
+        (setq tg (strcase (cdr (assoc 2 d))) v (strcase (cdr (assoc 1 d))))
+        (if (and (assoc tg *ska-wdm-def*) (member v '("LOCBOX" "")))
+          (progn (entmod (subst (cons 1 (cdr (assoc tg *ska-wdm-def*))) (assoc 1 d) d)) (setq n (1+ n))))
         (setq e (entnext e)))))
-  (if (> n 0) (princ (strcat "\nWD_M: " (itoa n) " ajustes con valor invalido 'LOCBOX' corregidos.")))
+  (if (> n 0) (princ (strcat "\nWD_M: " (itoa n) " ajustes invalidos repuestos con los valores por defecto de Electrical.")))
   n)
 (defun c:SKA_CONFIG () (ska:sanear-wdm) (setq *ska-capa-cable* "WIRES") (ska:registrar-capa)
   (princ "\nListo. Ejecute AEWIRENO (y Actualizar/Reetiquetar para las referencias).") (princ))
