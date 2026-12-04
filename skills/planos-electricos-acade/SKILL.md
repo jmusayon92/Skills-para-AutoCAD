@@ -36,16 +36,16 @@ Normas y criterios: `referencias/normas.md`. Tipos de símbolo: `referencias/sim
 5. Entrega el `.lsp` (y los CSV) con estas instrucciones para el usuario:
    1. En AutoCAD Electrical, abre el proyecto y crea el dibujo DESDE el Administrador de proyectos
       (clic derecho en el proyecto → Nuevo dibujo, plantilla IEC) y acepta "Aplicar valores por defecto del
-      proyecto". Así el dibujo tiene WD_M y el `.lsp` inserta con la API de Electrical (`c:wd_insym2`).
+      proyecto". Así el dibujo tiene WD_M y Electrical reconoce los símbolos insertados como componentes.
       Si el proyecto se creó con ajustes NEC, al crearlo elige "Copiar ajustes de" `IEC60617DEMO.wdp`
       (o ajusta Propiedades del proyecto → Formato de dibujo/Componentes al estilo IEC).
    2. `APPLOAD` → carga el `.lsp`. Escribe `SKA_VERIFICAR` (comprueba que existan todos los bloques).
    3. Escribe `SKA_DIBUJAR`. Todo queda en un solo paso de deshacer.
    4. Ficha Proyecto → "Actualizar/Reetiquetar todo el proyecto": marca referencias cruzadas y NO marques
       "Reetiquetar componentes", para conservar los tags IEC del JSON (-KM1, -S1...).
-   6. Comprueba: Esquema → Editar (o doble clic) sobre -KM1 debe abrir el diálogo de componente de Electrical,
-      no el editor de atributos de AutoCAD. Al final de `SKA_DIBUJAR` la línea de comandos dice
-      "Modo de insercion: API Electrical"; si dice "INSERT", el dibujo no era de Electrical (falta WD_M).
+   6. Comprueba: Esquema → Editar sobre -KM1 abre el diálogo de componente de Electrical (el doble clic
+      abre el editor de atributos de AutoCAD salvo que se cambie en la CUI; es normal).
+   Si el autocompletado de la línea de comandos cambia el comando, escribe `(c:SKA_DIBUJAR)`.
    5. "Insertar números de cable" (`AEWIRENO`) y luego Informes esquemáticos (lista de materiales, componentes, cables, bornes).
 
 ## Tags (IEC 81346, práctica usual)

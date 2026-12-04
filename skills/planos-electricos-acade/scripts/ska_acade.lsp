@@ -130,8 +130,9 @@
 
 ;;; ------------------------------------------------------------- insercion
 (defun ska:api-p (f) (member (type f) '(SUBR USUBR EXRXSUBR)))
-;;; Inserta con la API de AutoCAD Electrical (c:wd_insym2) para que el bloque quede
-;;; registrado como componente; si la API no esta cargada, usa -INSERT.
+;;; Inserta el simbolo V (vertical) tal cual, con -INSERT. No se usa c:wd_insym2: en la prueba con
+;;; AcE 2027 + IEC2 giraba los contactos hijos y el termico a horizontal. Electrical reconoce los
+;;; componentes por sus atributos (TAG1/TAG2...) siempre que el dibujo tenga WD_M.
 (defun ska:insertar (blk pt / f e oldreq olddia oldos oldcmd)
   (setq blk (ska:bloque blk))
   (setq f (if (tblsearch "BLOCK" blk) blk (findfile (strcat *ska-lib* blk ".dwg"))))
@@ -140,14 +141,8 @@
     (progn
       (setq oldreq (getvar "ATTREQ") olddia (getvar "ATTDIA") oldos (getvar "OSMODE") oldcmd (getvar "CMDECHO"))
       (setvar "ATTREQ" 0) (setvar "ATTDIA" 0) (setvar "OSMODE" 0) (setvar "CMDECHO" 0)
-      (if (ska:api-p c:wd_insym2)
-        (progn
-          (setq e (vl-catch-all-apply 'c:wd_insym2 (list f (ska:2d pt) nil nil)))
-          (if (or (vl-catch-all-error-p e) (/= (type e) 'ENAME)) (setq e nil))
-          (if e (setq *ska-modo* "API Electrical"))))
-      (if (null e)
-        (progn (command "_.-INSERT" f "_non" pt *ska-escala* *ska-escala* 0)
-               (setq e (entlast) *ska-modo* (if *ska-modo* *ska-modo* "INSERT"))))
+      (command "_.-INSERT" f "_non" pt *ska-escala* *ska-escala* 0)
+      (setq e (entlast))
       (setvar "ATTREQ" oldreq) (setvar "ATTDIA" olddia) (setvar "OSMODE" oldos) (setvar "CMDECHO" oldcmd)
       e)))
 
@@ -277,9 +272,8 @@
       (princ "\n*** Bloques no encontrados (no se insertaron): ")
       (foreach b *ska-faltantes* (princ (strcat b " ")))
       (princ "\nCorrija sus nombres en referencias/simbolos_iec.json y vuelva a generar.")))
-  (if *ska-modo* (princ (strcat "\nModo de insercion: " *ska-modo*)))
-  (if (/= *ska-modo* "API Electrical")
-    (princ "\nAVISO: no se uso la API de Electrical. Abra el dibujo desde el proyecto (con WD_M) y vuelva a ejecutar."))
+  (if (not (tblsearch "BLOCK" "WD_M"))
+    (princ "\nAVISO: el dibujo no tiene WD_M; agreguelo al proyecto y acepte los valores por defecto del proyecto."))
   (princ "\n\nListo. Pasos siguientes en AutoCAD Electrical:")
   (princ "\n  1) Ficha Proyecto: 'Actualizar/Reetiquetar todo el proyecto': marque referencias cruzadas; NO marque reetiquetar componentes para conservar los tags del esquema.")
   (princ "\n  2) Ficha Cables: 'Insertar numeros de cable' (AEWIRENO), opcion Proyecto o Dibujo.")
