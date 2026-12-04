@@ -52,6 +52,9 @@ Normas y criterios: `referencias/normas.md`. Tipos de símbolo: `referencias/sim
    Si el autocompletado de la línea de comandos cambia el comando, escribe `(c:SKA_DIBUJAR)`.
    5. "Insertar números de cable" (`AEWIRENO`) y luego Informes esquemáticos (lista de materiales, componentes, cables, bornes).
 
+Lámparas: `"color"` (verde, rojo, amarillo, azul, blanco, naranja) o el color en `desc`; se escribe en el
+atributo COLOR con el código IEC 60757 (GN, RD, YE, BU, WH, OG). Sin color, la librería muestra "OG".
+
 ## Tags (IEC 81346, práctica usual)
 -Q interruptor, -F protección (fusible, térmico), -KM contactor, -KA relé, -KT temporizador, -S pulsador o
 selector, -B sensor o final de carrera, -H lámpara, -M motor, -X bornera (`"-X1:5"` = regleta X1, borne 5).

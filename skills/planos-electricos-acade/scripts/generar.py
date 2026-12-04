@@ -22,6 +22,9 @@ MAPA = json.load(open(os.path.join(AQUI, "..", "referencias", "simbolos_iec.json
 # conductor, alineados a la derecha a TXT_DX mm del eje; pines horizontales a la derecha del conductor.
 TXT_DX, H_TAG, H_DESC, ANCHO_CAR = 12.0, 3.0, 2.5, 0.9   # ANCHO_CAR: ancho de letra / altura
 PASO_Y_MIN = 30.0
+# Colores de lámparas: código IEC 60757 (atributo COLOR de los símbolos de lámpara de Electrical)
+COLORES_IEC = {"ROJO": "RD", "VERDE": "GN", "AMARILLO": "YE", "AZUL": "BU", "BLANCO": "WH",
+               "NARANJA": "OG", "GRIS": "GY", "NEGRO": "BK", "TRANSPARENTE": "WH"}
 HOJA_DEF = {"origen": [40.0, 262.0], "riel_inferior": 45.0, "paso_x": 25.0, "paso_y": 30.0,
             "x_max": 395.0, "escala": 1.0, "libreria": "IEC-60617", "capa_cables": "WIRES"}
 
@@ -137,6 +140,13 @@ class Esquema:
                                ("instalacion", "INST"), ("valor", "RATING1")):
             if it.get(k_json):
                 attrs.append((k_attr, str(it[k_json])))
+        if m["dibujo"] == "lampara":
+            col = sin_acentos(str(it.get("color", ""))).upper()
+            if not col:
+                col = next((w for d_ in desc for w in sin_acentos(d_).upper().split() if w in COLORES_IEC), "")
+            cod = COLORES_IEC.get(col, col if len(col) == 2 else "")
+            if cod:
+                attrs.append(("COLOR", cod))
         for i, p in enumerate(it.get("pines", [])[:2]):
             attrs.append((f"TERM{i + 1:02d}", str(p)))
         c = {"id": cid, "tipo": tipo, "bloque": bloque, "pos": pos, "tag": tag, "attrs": attrs,
