@@ -36,7 +36,7 @@ Normas y criterios: `referencias/normas.md`. Tipos de símbolo: `referencias/sim
 5. Entrega el `.lsp` (y los CSV) con estas instrucciones para el usuario:
    1. **Proyecto con ajustes IEC (probado en AcE 2027):** Proyecto → Nuevo proyecto → "Copiar ajustes de"
       `IEC60617DEMO.wdp` (Documentos\Acade 20xx\AeData\proj\IEC60617DEMO). Proyectos con ajustes dañados o
-      NEC dan números de cable "?D" y referencias "?LOCBOX?". Causa confirmada (dic 2026): proyectos con la
+      NEC dan números de cable "?D" y referencias "?LOCBOX?". Causa más probable (dic 2026): proyectos con la
       librería antigua `IEC2` dejan el WD_M con valores "LOCBOX"; usar `iec-60617` en Propiedades del
       proyecto → Rutas de librería (y menús ACE_IEC-60617_MENU.DAT / ACE_PANEL_MENU_IEC-60617.DAT).
       `SKA_DIBUJAR` y `SKA_CONFIG` reponen esos valores en dibujos ya creados.
