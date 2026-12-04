@@ -50,9 +50,28 @@
 
 ;;; Proyecto del dibujo: el .wdp que esta en la carpeta del dibujo (o en la carpeta superior);
 ;;; si no hay, el proyecto activo segun la API (c:ace_getactiveproject), si existe.
+(defun ska:todos-wdp (/ docs dirs out)
+  (setq docs (getvar "MYDOCUMENTSPREFIX"))
+  (if (and docs (/= (substr docs (strlen docs)) "\\")) (setq docs (strcat docs "\\")))
+  (foreach a (vl-remove-if-not '(lambda (x) (wcmatch (strcase x) "ACADE*")) (ska:subdirs docs))
+    (setq dirs (list (strcat docs a "\\AeData\\proj\\")))
+    (foreach sd (ska:subdirs (car dirs)) (setq dirs (append dirs (list (strcat docs a "\\AeData\\proj\\" sd "\\")))))
+    (foreach dd dirs (foreach w (vl-directory-files dd "*.wdp" 1) (setq out (append out (list (strcat dd w)))))))
+  out)
+;;; El .wdp cuyo listado de dibujos incluye el dibujo actual (p. ej. E-101.dwg)
+(defun ska:wdp-del-dibujo (/ nom f lin hit)
+  (setq nom (strcase (getvar "DWGNAME")))
+  (foreach w (ska:todos-wdp)
+    (if (and (not hit) (setq f (open w "r")))
+      (progn
+        (while (setq lin (read-line f))
+          (if (and (not hit) (vl-string-search nom (strcase lin))) (setq hit w)))
+        (close f))))
+  hit)
 (defun ska:wdp-activo (/ r dp l)
   (setq dp (getvar "DWGPREFIX"))
   (cond
+    ((and (= 1 (getvar "DWGTITLED")) (setq r (ska:wdp-del-dibujo))) r)
     ((and (= 1 (getvar "DWGTITLED")) (setq l (vl-directory-files dp "*.wdp" 1)))
      (strcat dp (car l)))
     ((and (= 1 (getvar "DWGTITLED"))
@@ -89,6 +108,7 @@
 (defun ska:buscar-lib (pref / raices cands dir found f pf act)
   (setq act (ska:wdp-activo) cands (ska:rutas-wdp))
   ;; 1) la primera libreria del proyecto activo; 2) la ruta recordada; 3) las de otros proyectos
+  (if act (princ (strcat "\nProyecto: " act)))
   (if (and act cands) (setq found (car cands)))
   (if (and (not found) (ska:lib-ok (getenv "SKA_LIB"))) (setq found (getenv "SKA_LIB")))
   (if (not found)
@@ -206,7 +226,8 @@
   (princ))
 
 (defun ska:preparar (pref)
-  (if (not (ska:lib-ok *ska-lib*)) (setq *ska-lib* (ska:buscar-lib pref)))
+  ;; se busca en cada ejecucion: *ska-lib* queda en memoria entre cargas y podia ser de otro proyecto
+  (setq *ska-lib* (ska:buscar-lib pref))
   (if (null *ska-lib*) (progn (princ "\nSin libreria: proceso cancelado.") nil)
     (progn
       (princ (strcat "\nLibreria IEC: " *ska-lib*))
