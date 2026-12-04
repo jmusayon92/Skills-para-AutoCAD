@@ -69,7 +69,7 @@ cambios si algo no cuadra.
 
 ## 5. Dibuja en AutoCAD Electrical
 
-Con el dibujo `E-201` abierto:
+Esta parte **sí** se hace en **AutoCAD Electrical**, porque el `.lsp` usa sus funciones. Con el dibujo `E-201` abierto:
 
 1. Escribe `APPLOAD`, busca `E-201.lsp` y pulsa **Cargar**.
 2. Pega en la línea de comandos **con paréntesis**: `(c:SKA_DIBUJAR)` y presiona Enter.
@@ -100,30 +100,57 @@ Para terminar, en la ficha **Informes** genera la lista de materiales y el repor
 | Cables "?D" o "?LOCBOX?" | El proyecto no copió los ajustes de IEC60617DEMO: repite el paso 3 |
 | Números de cable muy grandes | Multiplicador de escala = 1 (paso 3.4), borra los números y repite `AEWIRENO` |
 
-## 6. Prueba las otras skills
+## 6. Prueba las otras skills (en AutoCAD normal)
 
-Cada una genera un **DXF** que abres en AutoCAD (Abrir → tipo de archivo DXF) y una vista previa PNG.
+Las skills de planta arquitectónica, plano mecánico y P&ID **no usan AutoCAD Electrical**. Generan un archivo
+**DXF** (un dibujo común) más una imagen de vista previa. Ábrelos en **AutoCAD**, el programa normal.
+AutoCAD Electrical también abre un DXF porque incluye AutoCAD, pero ninguna de sus funciones eléctricas se usa aquí.
+Para no confundirte, usa el AutoCAD normal.
 
-**Planta arquitectónica**
+### Pasos (iguales para las tres)
+1. Copia el pedido en **Claude Code**. Al final del pedido va el nombre y la carpeta del archivo, para saber
+   dónde buscarlo.
+2. Claude te muestra la **vista previa (PNG)**. Revísala y pide cambios si algo no cuadra
+   (por ejemplo: "agranda el dormitorio 2 a 3.20 m").
+3. Abre **AutoCAD** (no Electrical) → **Abrir** (Ctrl+O). En **Tipo de archivo** elige **DXF (*.dxf)**, ve a
+   `Documentos\AutoCAD` y abre el archivo.
+4. Escribe `ZOOM`, Enter, `E` (Extensión) y Enter para ver todo el plano.
+5. Revisa capas (`LAYER`), cotas y textos. El plano ya viene dentro de su marco con rótulo y escala.
+6. Para guardarlo como dibujo de AutoCAD: **Guardar como** → tipo **DWG**.
+7. Para imprimir o sacar un PDF: **Imprimir** (Ctrl+P), impresora **DWG To PDF.pc3**, área **Extensión**,
+   escala **Ajustar a papel** o la del rótulo.
+
+### Planta arquitectónica: qué debes ver
+Muros, puertas y ventanas, ejes, cotas, nombres de ambientes con su área, cuadro de áreas y de vanos,
+y el rótulo con la lámina A-01.
 ```
 Usa la skill planta-arquitectonica: dibuja la planta de una vivienda de 2 dormitorios, sala-comedor,
 cocina, 1 baño y lavandería en un lote de 8 x 15 m, retiro frontal de 3 m, muros de 0.25 m,
 escala 1/50, lámina A-01. Incluye cuadro de áreas y de vanos.
+Guarda el plano como Documentos\AutoCAD\A-01.dxf y muéstrame la vista previa.
 ```
 
-**Plano mecánico**
+### Plano mecánico: qué debes ver
+La vista del eje acotada, los diámetros con su ajuste (Ø30 k6), el chavetero, la tabla de ajustes ISO 286, la nota ISO 2768-mK y el rótulo ISO 7200 en lámina A3.
 ```
 Usa la skill plano-mecanico: plano de fabricación de un eje de acero AISI 4140 de 220 mm de largo,
 tramos Ø30 k6 (rodamiento) x 25 mm, Ø35 x 120 mm con chavetero de 10 x 8 x 50 mm, y Ø30 k6 x 25 mm,
 chaflanes 1x45°, tolerancias generales ISO 2768-mK, lámina A3.
+Guarda el plano como Documentos\AutoCAD\M-01.dxf y muéstrame la vista previa.
 ```
 
-**P&ID industrial**
+### P&ID industrial: qué debes ver
+El tanque TK-101, la bomba P-101, las líneas numeradas con flechas de flujo, las válvulas, los instrumentos
+en círculos ISA (LT-101, LIC-101, PI-102), las señales punteadas, la leyenda y el rótulo en hoja A2.
+Claude también entrega listas de líneas, instrumentos y equipos en CSV, que se abren con Excel.
 ```
 Usa la skill pid-industrial: P&ID de un tanque TK-101 con control de nivel (LT-101 y LIC-101 en el
 DCS), alarma de nivel alto LAH, válvula de control LV-101 a la salida, y una bomba P-101 con su
 válvula de retención y manómetro PI-102 en la descarga. Hoja A2.
+Guarda el plano como Documentos\AutoCAD\PID-01.dxf y muéstrame la vista previa.
 ```
+
+> Este P&ID es un dibujo DXF común, no un P&ID inteligente de AutoCAD Plant 3D.
 
 ---
 Repositorio: https://github.com/jmusayon92/Skills-para-AutoCAD
