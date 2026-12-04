@@ -234,7 +234,7 @@ class Esquema:
         txt += ['  (command "_.UNDO" "_E")', "  (ska:fin))",
                 f'(princ "\\nSkill planos-electricos-acade: escriba SKA_VERIFICAR y luego SKA_DIBUJAR. ({clave})")',
                 "(princ)"]
-        data = "\r\n".join(txt) + "\r\n"
+        data = ("\n".join(txt) + "\n").replace("\r\n", "\n").replace("\n", "\r\n")
         data.encode("ascii")  # garantiza ASCII puro
         open(ruta, "w", encoding="ascii", newline="").write(data)
 
