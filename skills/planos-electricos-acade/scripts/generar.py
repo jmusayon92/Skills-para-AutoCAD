@@ -256,7 +256,7 @@ class Esquema:
                '      (initget "Si No")',
                '      (if (/= (getkword "\\nContinuar sin ellos? [Si/No] <No>: ") "Si") (exit))))',
                '  (command "_.UNDO" "_BE")',
-               "  (setq *ska-ents* nil *ska-faltantes* nil)"]
+               "  (setq *ska-ents* nil *ska-faltantes* nil *ska-puntos* nil)"]
         txt += self.ops
         for s, p, hh, al in self.textos:
             txt.append(f"  (ska:texto {lisp_str(s)} {pt(p)} {hh} {al})")

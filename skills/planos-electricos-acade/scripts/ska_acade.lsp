@@ -179,16 +179,23 @@
   best)
 
 ;;; Punto de conexion superior / inferior de un componente (o su insercion)
+;;; Si el simbolo no tiene X2/X8, usa el punto de conexion mas alto / mas bajo que tenga.
+(defun ska:todos (ent) (mapcar 'caddr (ska:conexiones ent)))
+(defun ska:extremo (l mayor / best)
+  (foreach p l (if (or (null best) (if mayor (> (cadr p) (cadr best)) (< (cadr p) (cadr best)))) (setq best p)))
+  best)
 (defun ska:term-sup (ent ref / l) (setq l (ska:terms ent "2"))
-  (if l (ska:mas-cercano l ref) (cdr (assoc 10 (entget ent)))))
+  (cond (l (ska:mas-cercano l ref)) ((setq l (ska:todos ent)) (ska:extremo l T)) (T (cdr (assoc 10 (entget ent))))))
 (defun ska:term-inf (ent ref / l) (setq l (ska:terms ent "8"))
-  (if l (ska:mas-cercano l ref) (cdr (assoc 10 (entget ent)))))
+  (cond (l (ska:mas-cercano l ref)) ((setq l (ska:todos ent)) (ska:extremo l nil)) (T (cdr (assoc 10 (entget ent))))))
 
 ;;; ------------------------------------------------------------- cables
 (defun ska:2d (p) (list (car p) (cadr p) 0.0))
 
 (defun ska:linea (p1 p2)
   (setq p1 (ska:2d p1) p2 (ska:2d p2))
+  (if (> (distance p1 p2) 1e-6)
+    (setq *ska-puntos* (cons p1 (cons p2 *ska-puntos*))))
   (if (> (distance p1 p2) 1e-6)
     (entmake (list '(0 . "LINE") (cons 8 *ska-capa-cable*) (cons 10 p1) (cons 11 p2)))))
 
@@ -266,7 +273,28 @@
   (entmake (list '(0 . "TEXT") (cons 8 *ska-capa-texto*) (cons 10 (ska:2d pt)) (cons 11 (ska:2d pt))
                  (cons 40 h) (cons 1 s) (cons 72 al) '(73 . 2))))
 
+;;; Valida que cada punto de conexion de cada componente tenga un cable que termine en el.
+(defun ska:validar (/ abiertos ok tag)
+  (foreach par *ska-ents*
+    (foreach c (ska:conexiones (cdr par))
+      (setq ok nil)
+      (foreach q *ska-puntos* (if (< (distance (ska:2d (caddr c)) q) 0.5) (setq ok T)))
+      (if (not ok)
+        (progn
+          (setq tag (car (vl-remove nil (mapcar '(lambda (t_) (ska:valor (cdr par) t_)) '("TAG1" "TAG2" "TAGSTRIP")))))
+          (setq abiertos (cons (strcat (if tag tag (car par)) " (" (car c) ")") abiertos))))))
+  (if abiertos
+    (progn (princ "\n*** Bornes sin cable: ") (foreach a (reverse abiertos) (princ (strcat a "  "))))
+    (princ "\nConectividad OK: todos los bornes de los componentes tienen cable.")))
+(defun ska:valor (ent tag / e d v)
+  (setq e (entnext ent))
+  (while (and e (= (cdr (assoc 0 (setq d (entget e)))) "ATTRIB"))
+    (if (and (= (strcase (cdr (assoc 2 d))) tag) (/= "" (cdr (assoc 1 d)))) (setq v (cdr (assoc 1 d))))
+    (setq e (entnext e)))
+  v)
+
 (defun ska:fin ()
+  (ska:validar)
   (if *ska-faltantes*
     (progn
       (princ "\n*** Bloques no encontrados (no se insertaron): ")
