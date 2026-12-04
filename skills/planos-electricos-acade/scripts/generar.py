@@ -258,6 +258,7 @@ class Esquema:
                "  (if (not (ska:wdm)) (exit))",
                '  (command "_.UNDO" "_BE")',
                "  (setq *ska-ents* nil *ska-faltantes* nil *ska-puntos* nil)",
+               "  (ska:sanear-wdm)",
                "  (ska:registrar-capa)"]
         txt += self.ops
         for s, p, hh, al in self.textos:

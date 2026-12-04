@@ -48,11 +48,20 @@
       (close f)))
   out)
 
-;;; Proyecto activo de Electrical (API c:ace_getactiveproject, si existe)
-(defun ska:wdp-activo (/ r)
-  (if (member (type c:ace_getactiveproject) '(SUBR USUBR EXRXSUBR))
-    (progn (setq r (vl-catch-all-apply 'c:ace_getactiveproject nil))
-           (if (and (= (type r) 'STR) (findfile r)) r))))
+;;; Proyecto del dibujo: el .wdp que esta en la carpeta del dibujo (o en la carpeta superior);
+;;; si no hay, el proyecto activo segun la API (c:ace_getactiveproject), si existe.
+(defun ska:wdp-activo (/ r dp l)
+  (setq dp (getvar "DWGPREFIX"))
+  (cond
+    ((and (= 1 (getvar "DWGTITLED")) (setq l (vl-directory-files dp "*.wdp" 1)))
+     (strcat dp (car l)))
+    ((and (= 1 (getvar "DWGTITLED"))
+          (setq r (vl-filename-directory (vl-string-right-trim "\\" dp)))
+          (setq l (vl-directory-files (strcat r "\\") "*.wdp" 1)))
+     (strcat r "\\" (car l)))
+    ((member (type c:ace_getactiveproject) '(SUBR USUBR EXRXSUBR))
+     (setq r (vl-catch-all-apply 'c:ace_getactiveproject nil))
+     (if (and (= (type r) 'STR) (findfile r)) r))))
 
 ;;; Librerias del proyecto activo (en el orden del proyecto); si no se conoce, de todos los .wdp.
 (defun ska:rutas-wdp (/ docs out dirs w act)
@@ -157,6 +166,23 @@
                            (cons 2 *ska-capa-cable*) '(70 . 0) '(62 . 5))))
           (princ (strcat "\nCables en la capa '" *ska-capa-cable* "' (capa de cables del dibujo, para AEWIRENO)."))))))
   (princ))
+
+;;; Algunos WD_M (plantillas antiguas) traen valores corridos: XREF_TBL* y WNUM_* = "LOCBOX".
+;;; Con eso Electrical muestra numeros de cable "?D" y tablas "?LOCBOX?". Se dejan vacios (valor por defecto).
+(defun ska:sanear-wdm (/ ss e d n tg i)
+  (setq n 0)
+  (if (setq ss (ssget "_X" '((0 . "INSERT") (2 . "WD_M"))))
+    (repeat (setq i (sslength ss))
+      (setq e (entnext (ssname ss (setq i (1- i)))))
+      (while (and e (= (cdr (assoc 0 (setq d (entget e)))) "ATTRIB"))
+        (setq tg (strcase (cdr (assoc 2 d))))
+        (if (and (wcmatch tg "XREF_TBL*,WNUM_*") (= (strcase (cdr (assoc 1 d))) "LOCBOX"))
+          (progn (entmod (subst (cons 1 "") (assoc 1 d) d)) (setq n (1+ n))))
+        (setq e (entnext e)))))
+  (if (> n 0) (princ (strcat "\nWD_M: " (itoa n) " ajustes con valor invalido 'LOCBOX' corregidos.")))
+  n)
+(defun c:SKA_CONFIG () (ska:sanear-wdm) (setq *ska-capa-cable* "WIRES") (ska:registrar-capa)
+  (princ "\nListo. Ejecute AEWIRENO (y Actualizar/Reetiquetar para las referencias).") (princ))
 
 ;;; SKA_CABLES: pasa a la capa de cables valida las lineas que quedaron en "WIRES" (dibujos hechos
 ;;; con versiones anteriores) y muestra en que capas hay lineas. Luego ejecute AEWIRENO.
