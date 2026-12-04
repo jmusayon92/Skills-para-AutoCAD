@@ -36,7 +36,7 @@ Normas y criterios: `referencias/normas.md`. Tipos de símbolo: `referencias/sim
 5. Entrega el `.lsp` (y los CSV) con estas instrucciones para el usuario:
    1. En AutoCAD Electrical, abre el proyecto y crea el dibujo DESDE el Administrador de proyectos
       (clic derecho en el proyecto → Nuevo dibujo, plantilla IEC) y acepta "Aplicar valores por defecto del
-      proyecto". Si aun así falta el bloque WD_M, `SKA_DIBUJAR` lo inserta en 0,0 desde la librería, y registra la capa de cables (`WIRES`) en la lista de capas de cables del dibujo (WIRELAYS) para que `AEWIRENO` numere (los cables van a una capa que el dibujo ya acepta, p. ej. `BLK_WIRES`; en dibujos antiguos, `SKA_CABLES` mueve las líneas de `WIRES`).
+      proyecto". Si falta el bloque WD_M, `SKA_DIBUJAR` se detiene y pide dejar que Electrical lo inserte (Actualizar/Reetiquetar → aviso WD_M → OK con ajustes del proyecto); no se inserta desde la librería porque sus valores por defecto dan números de cable "?D". Además registra la capa de cables (`WIRES`) en la lista de capas de cables del dibujo (WIRELAYS) para que `AEWIRENO` numere (los cables van a una capa que el dibujo ya acepta, p. ej. `BLK_WIRES`; en dibujos antiguos, `SKA_CABLES` mueve las líneas de `WIRES`).
       Las referencias cruzadas usan la cuadrícula X-Y o la escalera de la plantilla: si salen como "0G", configura el origen X-Y en Propiedades del dibujo → Formato de dibujo.
       Si el proyecto se creó con ajustes NEC, al crearlo elige "Copiar ajustes de" `IEC60617DEMO.wdp`
       (o ajusta Propiedades del proyecto → Formato de dibujo/Componentes al estilo IEC).

@@ -36,24 +36,39 @@
   (if (/= (substr d (strlen d)) "\\") (setq d (strcat d "\\")))
   d)
 
-(defun ska:rutas-wdp (/ docs out f lin p d dirs)
-  (setq docs (getvar "MYDOCUMENTSPREFIX"))
-  (if (and docs (/= (substr docs (strlen docs)) "\\")) (setq docs (strcat docs "\\")))
-  (foreach a (vl-remove-if-not '(lambda (x) (wcmatch (strcase x) "ACADE*")) (ska:subdirs docs))
-    (setq dirs (list (strcat docs a "\\AeData\\proj\\")))
-    (foreach sd (ska:subdirs (car dirs)) (setq dirs (append dirs (list (strcat docs a "\\AeData\\proj\\" sd "\\")))))
-    (foreach dd dirs
-      (foreach w (vl-directory-files dd "*.wdp" 1)
-        (if (setq f (open (strcat dd w) "r"))
+(defun ska:libs-de-wdp (ruta / f lin p d out)
+  (if (setq f (open ruta "r"))
+    (progn
+      (while (setq lin (read-line f))
+        (if (and (setq p (vl-string-search ":" lin)) (> p 0))
           (progn
-            (while (setq lin (read-line f))
-              (if (and (setq p (vl-string-search ":" lin)) (> p 0))
-                (progn
-                  (setq d (ska:norm (substr lin p)))
-                  (if (and (ska:lib-ok d) (not (member (strcase d) (mapcar 'strcase out))))
-                    (setq out (append out (list d)))))))
-            (close f))))))
+            (setq d (ska:norm (substr lin p)))
+            (if (and (ska:lib-ok d) (not (member (strcase d) (mapcar 'strcase out))))
+              (setq out (append out (list d)))))))
+      (close f)))
   out)
+
+;;; Proyecto activo de Electrical (API c:ace_getactiveproject, si existe)
+(defun ska:wdp-activo (/ r)
+  (if (member (type c:ace_getactiveproject) '(SUBR USUBR EXRXSUBR))
+    (progn (setq r (vl-catch-all-apply 'c:ace_getactiveproject nil))
+           (if (and (= (type r) 'STR) (findfile r)) r))))
+
+;;; Librerias del proyecto activo (en el orden del proyecto); si no se conoce, de todos los .wdp.
+(defun ska:rutas-wdp (/ docs out dirs w act)
+  (if (setq act (ska:wdp-activo))
+    (ska:libs-de-wdp act)
+    (progn
+      (setq docs (getvar "MYDOCUMENTSPREFIX"))
+      (if (and docs (/= (substr docs (strlen docs)) "\\")) (setq docs (strcat docs "\\")))
+      (foreach a (vl-remove-if-not '(lambda (x) (wcmatch (strcase x) "ACADE*")) (ska:subdirs docs))
+        (setq dirs (list (strcat docs a "\\AeData\\proj\\")))
+        (foreach sd (ska:subdirs (car dirs)) (setq dirs (append dirs (list (strcat docs a "\\AeData\\proj\\" sd "\\")))))
+        (foreach dd dirs
+          (foreach w (vl-directory-files dd "*.wdp" 1)
+            (foreach d (ska:libs-de-wdp (strcat dd w))
+              (if (not (member (strcase d) (mapcar 'strcase out))) (setq out (append out (list d))))))))
+      out)))
 
 (defun ska:preferir (lista pref)
   (append (vl-remove-if-not '(lambda (d) (wcmatch (strcase d) (strcat "*\\" (strcase pref) "\\"))) lista)
@@ -62,10 +77,14 @@
 
 ;;; Orden de busqueda: ruta recordada (SKA_LIB) -> librerias de los proyectos (.wdp) ->
 ;;; ...\Documents\Autodesk\Acade*\Libs -> Program Files\Libs -> ruta de soporte -> pedir al usuario.
-(defun ska:buscar-lib (pref / raices cands dir found f pf)
-  (if (ska:lib-ok (getenv "SKA_LIB")) (setq found (getenv "SKA_LIB")))
+(defun ska:buscar-lib (pref / raices cands dir found f pf act)
+  (setq act (ska:wdp-activo) cands (ska:rutas-wdp))
+  ;; 1) la primera libreria del proyecto activo; 2) la ruta recordada; 3) las de otros proyectos
+  (if (and act cands) (setq found (car cands)))
+  (if (and (not found) (ska:lib-ok (getenv "SKA_LIB"))) (setq found (getenv "SKA_LIB")))
   (if (not found)
-    (foreach d (ska:preferir (ska:rutas-wdp) pref) (if (not found) (setq found d))))
+    (foreach d (ska:preferir cands pref) (if (not found) (setq found d))))
+  (setq cands nil)
   (if (not found)
     (progn
       (setq raices (list (strcat (if (getenv "PUBLIC") (getenv "PUBLIC") "C:\\Users\\Public") "\\Documents\\Autodesk\\")))
@@ -89,20 +108,18 @@
   (if found (progn (setq *ska-lib* found) (setenv "SKA_LIB" found)))
   found)
 
-;;; WD_M: bloque invisible que convierte el dibujo en dibujo de AutoCAD Electrical. Si falta, se
-;;; inserta en 0,0 desde la libreria (WD_M.dwg esta en la libreria de simbolos por defecto).
-(defun ska:wdm (/ f oldreq oldos oldcmd)
-  (if (not (ssget "_X" '((0 . "INSERT") (2 . "WD_M"))))
-    (if (setq f (cond ((findfile (strcat *ska-lib* "WD_M.dwg")))
-                      ((findfile (strcat *ska-lib* "..\\WD_M.dwg")))
-                      ((findfile "WD_M.dwg"))))
-      (progn
-        (setq oldreq (getvar "ATTREQ") oldos (getvar "OSMODE") oldcmd (getvar "CMDECHO"))
-        (setvar "ATTREQ" 0) (setvar "OSMODE" 0) (setvar "CMDECHO" 0)
-        (command "_.-INSERT" f "_non" '(0.0 0.0 0.0) 1.0 1.0 0)
-        (setvar "ATTREQ" oldreq) (setvar "OSMODE" oldos) (setvar "CMDECHO" oldcmd)
-        (princ "\nSe inserto el bloque WD_M (dibujo de AutoCAD Electrical)."))
-      (princ "\nAVISO: falta WD_M y no se encontro WD_M.dwg; Electrical lo pedira al usar sus comandos (acepte)."))))
+;;; WD_M: bloque invisible que hace del dibujo un dibujo de AutoCAD Electrical, con los ajustes del
+;;; proyecto. No se inserta desde la libreria (sus valores por defecto no son los del proyecto y dan
+;;; numeros de cable "?D"): se pide al usuario que deje que Electrical lo inserte.
+(defun ska:hay-wdm () (ssget "_X" '((0 . "INSERT") (2 . "WD_M"))))
+(defun ska:wdm ()
+  (if (ska:hay-wdm) T
+    (progn
+      (princ "\n*** El dibujo no tiene el bloque WD_M de AutoCAD Electrical.")
+      (princ "\n    1) Guarde el dibujo y ejecute Proyecto > Actualizar/Reetiquetar todo el proyecto.")
+      (princ "\n    2) En el aviso 'Special block WD_M...' deje marcada la casilla de ajustes del proyecto y pulse OK.")
+      (princ "\n    3) Vuelva a ejecutar SKA_DIBUJAR.")
+      nil)))
 
 ;;; Electrical solo numera las lineas que estan en una "capa de cables" (atributo WIRELAYS de WD_M,
 ;;; p. ej. RED*,BLK*,...). Si la capa de cables del esquema no esta en la lista, se agrega
@@ -371,8 +388,6 @@
       (princ "\n*** Bloques no encontrados (no se insertaron): ")
       (foreach b *ska-faltantes* (princ (strcat b " ")))
       (princ "\nCorrija sus nombres en referencias/simbolos_iec.json y vuelva a generar.")))
-  (if (not (ssget "_X" '((0 . "INSERT") (2 . "WD_M"))))
-    (princ "\nAVISO: el dibujo no tiene WD_M; agreguelo al proyecto y acepte los valores por defecto del proyecto."))
   (princ "\n\nListo. Pasos siguientes en AutoCAD Electrical:")
   (princ "\n  1) Ficha Proyecto: 'Actualizar/Reetiquetar todo el proyecto': marque referencias cruzadas; NO marque reetiquetar componentes para conservar los tags del esquema.")
   (princ "\n  2) Ficha Cables: 'Insertar numeros de cable' (AEWIRENO), opcion Proyecto o Dibujo.")

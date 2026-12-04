@@ -255,9 +255,9 @@ class Esquema:
                '    (progn (princ "\\nFaltan bloques: ") (foreach b f (princ (strcat b " ")))',
                '      (initget "Si No")',
                '      (if (/= (getkword "\\nContinuar sin ellos? [Si/No] <No>: ") "Si") (exit))))',
+               "  (if (not (ska:wdm)) (exit))",
                '  (command "_.UNDO" "_BE")',
                "  (setq *ska-ents* nil *ska-faltantes* nil *ska-puntos* nil)",
-               "  (ska:wdm)",
                "  (ska:registrar-capa)"]
         txt += self.ops
         for s, p, hh, al in self.textos:
