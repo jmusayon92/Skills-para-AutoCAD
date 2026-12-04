@@ -13,6 +13,9 @@ Mantenido por Juan Diego Musayón, docente de CETEMIN.
 | [`planos-electricos-acade`](skills/planos-electricos-acade/SKILL.md) | Esquemas de mando **inteligentes** para AutoCAD Electrical 2023-2027: genera un AutoLISP que inserta los símbolos reales de la librería IEC con tags, descripciones, catálogo y pines, y dibuja los cables. Electrical luego numera cables, hace referencias cruzadas y reportes. | IEC 60617, 81346, 61082, 60445, 60204-1; CNE-Utilización |
 | [`pid-industrial`](skills/pid-industrial/SKILL.md) | P&ID con equipos, líneas numeradas, válvulas, instrumentos ISA, señales, simbología automática y listas de líneas, instrumentos y equipos en CSV. | ANSI/ISA-5.1-2024, ISO 10628, PIP PIC001 |
 
+
+**¿Eres alumno?** Empieza por la [guía rápida](GUIA_ALUMNOS.md): instalación, primer plano en AutoCAD Electrical y pedidos de ejemplo.
+
 ## Instalación
 
 ### Opción 1: pídeselo a Claude (recomendada)
