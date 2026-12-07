@@ -274,7 +274,8 @@
 ;;; Inserta el simbolo V (vertical) tal cual, con -INSERT. No se usa c:wd_insym2: en la prueba con
 ;;; AcE 2027 + IEC2 giraba los contactos hijos y el termico a horizontal. Electrical reconoce los
 ;;; componentes por sus atributos (TAG1/TAG2...) siempre que el dibujo tenga WD_M.
-(defun ska:insertar (blk pt / f e oldreq olddia oldos oldcmd)
+;;; xs = 1 normal, -1 espejo horizontal; rot en grados.
+(defun ska:insertar-x (blk pt xs rot / f e oldreq olddia oldos oldcmd)
   (setq blk (ska:bloque blk))
   (setq f (if (tblsearch "BLOCK" blk) blk (findfile (strcat *ska-lib* blk ".dwg"))))
   (if (null f)
@@ -282,10 +283,11 @@
     (progn
       (setq oldreq (getvar "ATTREQ") olddia (getvar "ATTDIA") oldos (getvar "OSMODE") oldcmd (getvar "CMDECHO"))
       (setvar "ATTREQ" 0) (setvar "ATTDIA" 0) (setvar "OSMODE" 0) (setvar "CMDECHO" 0)
-      (command "_.-INSERT" f "_non" pt *ska-escala* *ska-escala* 0)
+      (command "_.-INSERT" f "_non" pt (* xs *ska-escala*) *ska-escala* rot)
       (setq e (entlast))
       (setvar "ATTREQ" oldreq) (setvar "ATTDIA" olddia) (setvar "OSMODE" oldos) (setvar "CMDECHO" oldcmd)
       e)))
+(defun ska:insertar (blk pt) (ska:insertar-x blk pt 1.0 0.0))
 
 (defun ska:attr (ent tag val / e d hecho)
   (if (and (ska:api-p c:wd_modattrval)
@@ -367,12 +369,15 @@
 ;;; Rotulado ordenado: tag y descripciones a la izquierda del conductor (alineados a la derecha),
 ;;; pines horizontales a la derecha del conductor, a la altura de su punto de conexion.
 (if (null *ska-txt*) (setq *ska-txt* (list 12.0 3.0 2.5)))
+(if (null *ska-hpin*) (setq *ska-hpin* 2.0))
 (defun ska:pon (d pares)
   (foreach pr pares
     (setq d (if (assoc (car pr) d) (subst pr (assoc (car pr) d) d) (append d (list pr)))))
   (entmod d))
+;;; (71 . 0) quita el texto "al reves" que deja una insercion en espejo
 (defun ska:mover-attr (d p h al)
-  (ska:pon d (list (cons 10 p) (cons 11 p) (cons 40 h) (cons 50 0.0) (cons 72 al) (cons 74 2))))
+  (ska:pon d (list (cons 10 p) (cons 11 p) (cons 40 h) (cons 50 0.0) (cons 71 0) (cons 72 al) (cons 74 2))))
+(defun ska:ocultar (d) (ska:pon d (list (cons 70 (logior 1 (cdr (assoc 70 d)))))))
 (defun ska:conexiones (ent / e d tg out)
   (setq e (entnext ent))
   (while (and e (= (cdr (assoc 0 (setq d (entget e)))) "ATTRIB"))
@@ -414,16 +419,82 @@
   (entmake (list '(0 . "TEXT") (cons 8 *ska-capa-texto*) (cons 10 (ska:2d pt)) (cons 11 (ska:2d pt))
                  (cons 40 h) (cons 1 s) (cons 72 al) '(73 . 2))))
 
-;;; Valida que cada punto de conexion de cada componente tenga un cable que termine en el.
-(defun ska:validar (/ abiertos ok tag)
-  (foreach par *ska-ents*
-    (foreach c (ska:conexiones (cdr par))
-      (setq ok nil)
-      (foreach q *ska-puntos* (if (< (distance (ska:2d (caddr c)) q) 0.5) (setq ok T)))
-      (if (not ok)
+;;; ------------------------------------------------------------- modo libre
+;;; Rotulado con posiciones dadas (plano fiel a una referencia). opts: lista de pares
+;;;   ("tag" x y al) ("desc" x y al) ("dx" . n) ("TERMnn" x y al) ("ocultar" "TAG1" "DESC1" ...)
+;;; al: 0 izquierda, 1 centro, 2 derecha. Sin "tag"/"desc": a la izquierda del simbolo, a dx mm.
+(defun ska:rotular (ent opts / ip ax iy e d tg cx pc n o dx ocul dir)
+  (setq ip (cdr (assoc 10 (entget ent))) ax (car ip) iy (cadr ip) cx (ska:conexiones ent)
+        dx (cond ((cdr (assoc "dx" opts))) (T (car *ska-txt*))) ocul (cdr (assoc "ocultar" opts)))
+  (setq e (entnext ent))
+  (while (and e (= (cdr (assoc 0 (setq d (entget e)))) "ATTRIB"))
+    (setq tg (strcase (cdr (assoc 2 d))))
+    (if (and (= 0 (logand 1 (cdr (assoc 70 d)))) (/= "" (cdr (assoc 1 d))))
+      (cond
+        ((member tg ocul) (ska:ocultar d))
+        ((member tg '("TAG1" "TAG2" "TAGSTRIP"))
+         (if (setq o (cdr (assoc "tag" opts)))
+           (ska:mover-attr d (list (car o) (cadr o) 0.0) (cadr *ska-txt*) (caddr o))
+           (ska:mover-attr d (list (- ax dx) (+ iy 2.0) 0.0) (cadr *ska-txt*) 2)))
+        ((wcmatch tg "DESC#")
+         (setq n (1- (atoi (substr tg 5))))
+         (if (setq o (cdr (assoc "desc" opts)))
+           (ska:mover-attr d (list (car o) (- (cadr o) (* 3.5 n)) 0.0) (caddr *ska-txt*) (caddr o))
+           (ska:mover-attr d (list (- ax dx) (- iy 2.5 (* 3.5 n)) 0.0) (caddr *ska-txt*) 2)))
+        ((wcmatch tg "TERM##")
+         (cond
+           ((setq o (cdr (assoc tg opts))) (ska:mover-attr d (list (car o) (cadr o) 0.0) *ska-hpin* (caddr o)))
+           ((setq pc (assoc tg cx))
+            (setq dir (cadr pc) pc (caddr pc))
+            (ska:mover-attr d (list (+ (car pc) 1.0)
+                                    (cond ((= dir "2") (- (cadr pc) *ska-hpin*)) ((= dir "8") (+ (cadr pc) *ska-hpin*)) (T (+ (cadr pc) 1.5)))
+                                    0.0) *ska-hpin* 0))))))
+    (setq e (entnext e)))
+  (entupd ent))
+
+(defun ska:comp2 (id blk pt xs rot attrs opts / e)
+  (if (setq e (ska:insertar-x blk pt xs rot))
+    (progn
+      (foreach a attrs (ska:attr e (car a) (cdr a)))
+      (ska:rotular e opts)
+      (setq *ska-ents* (cons (cons id e) *ska-ents*))))
+  e)
+
+;;; Punto real del pin n ("01") del componente id; si tiene varios (bornes), el mas cercano a ref
+(defun ska:pin (id n ref / e best dmin dd)
+  (if (setq e (ska:ent id))
+    (foreach c (ska:conexiones e)
+      (if (= (car c) (strcat "TERM" n))
         (progn
-          (setq tag (car (vl-remove nil (mapcar '(lambda (t_) (ska:valor (cdr par) t_)) '("TAG1" "TAG2" "TAGSTRIP")))))
-          (setq abiertos (cons (strcat (if tag tag (car par)) " (" (car c) ")") abiertos))))))
+          (setq dd (distance (ska:2d (caddr c)) (ska:2d ref)))
+          (if (or (null dmin) (< dd dmin)) (setq dmin dd best (caddr c)))))))
+  best)
+
+;;; Cable por puntos: cada elemento es (x y) o ("id" "nn" x y) = pin real (x y es su posicion esperada).
+;;; Tramos rectos; si dos puntos no estan alineados: primero vertical y luego horizontal.
+(defun ska:cable (items / pts p)
+  (setq pts (mapcar '(lambda (it) (if (= (type (car it)) 'STR) (cond ((ska:pin (car it) (cadr it) (cddr it))) ((cddr it))) it)) items))
+  (setq p (car pts))
+  (foreach q (cdr pts) (if (and p q) (ska:orto p q)) (setq p q)))
+
+;;; Valida que cada pin de cada componente tenga un cable que termine en el (un pin con varios puntos,
+;;; como los bornes, basta con uno). *ska-libres*: pines que quedan sin conectar a proposito ("id:TERMnn").
+(setq *ska-libres* nil)
+(defun ska:validar (/ abiertos ok tag nums)
+  (foreach par *ska-ents*
+    (setq nums nil)
+    (foreach c (ska:conexiones (cdr par)) (if (not (member (car c) nums)) (setq nums (cons (car c) nums))))
+    (foreach n nums
+      (if (not (member (strcat (car par) ":" n) *ska-libres*))
+        (progn
+          (setq ok nil)
+          (foreach c (ska:conexiones (cdr par))
+            (if (= (car c) n)
+              (foreach q *ska-puntos* (if (< (distance (ska:2d (caddr c)) q) 0.5) (setq ok T)))))
+          (if (not ok)
+            (progn
+              (setq tag (car (vl-remove nil (mapcar '(lambda (t_) (ska:valor (cdr par) t_)) '("TAG1" "TAG2" "TAGSTRIP")))))
+              (setq abiertos (cons (strcat (if tag tag (car par)) " (" n ")") abiertos))))))))
   (if abiertos
     (progn (princ "\n*** Bornes sin cable: ") (foreach a (reverse abiertos) (princ (strcat a "  "))))
     (princ "\nConectividad OK: todos los bornes de los componentes tienen cable.")))
@@ -439,7 +510,8 @@
            (> (abs (- v *ska-escala*)) 0.01))
     (princ (strcat "\nAVISO: el multiplicador de escala del dibujo es " (rtos v 2 2)
                    "; los numeros de cable saldran " (rtos (/ v *ska-escala*) 2 1)
-                   " veces mas grandes que los simbolos. Cambielo a 1 en Propiedades del dibujo > Formato de dibujo."))))
+                   " veces mas grandes que los simbolos. Cambielo a " (rtos *ska-escala* 2 2)
+                   " en Propiedades del dibujo > Formato de dibujo > Multiplicador de escala."))))
 
 (defun ska:fin ()
   (ska:escala-aviso)

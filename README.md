@@ -10,7 +10,7 @@ Mantenido por Juan Diego Musayón, docente de CETEMIN.
 |---|---|---|
 | [`planta-arquitectonica`](skills/planta-arquitectonica/SKILL.md) | Planta de distribución a escala real (lámina A1-A3, 1/50-1/100): muros, columnas, vanos, mobiliario, ejes, cotas, cuadro de áreas y de vanos, membrete peruano. Verifica anchos de puertas. | RNE A.010, A.020, A.120; ISO 128, 5457, 7200, 13567 |
 | [`plano-mecanico`](skills/plano-mecanico/SKILL.md) | Plano de fabricación de ejes, bujes, poleas, bridas y placas: vistas, media sección, chaveteros, agujeros, ajustes con límites calculados, rugosidad, peso. | ISO 128, 129-1, 286, 2768, 5455, 5456, 21920; ASME B16.5 |
-| [`planos-electricos-acade`](skills/planos-electricos-acade/SKILL.md) | Esquemas de mando **inteligentes** para AutoCAD Electrical 2023-2027: genera un AutoLISP que inserta los símbolos reales de la librería IEC con tags, descripciones, catálogo y pines, y dibuja los cables. Electrical luego numera cables, hace referencias cruzadas y reportes. | IEC 60617, 81346, 61082, 60445, 60204-1; CNE-Utilización |
+| [`planos-electricos-acade`](skills/planos-electricos-acade/SKILL.md) | Esquemas de mando y fuerza **inteligentes** para AutoCAD Electrical 2023-2027: genera un AutoLISP que inserta los símbolos reales de la librería IEC con tags, descripciones, catálogo y pines, y dibuja los cables. Electrical luego numera cables, hace referencias cruzadas y reportes. Con el modo libre replica fielmente un plano existente (imagen o PDF) en una sola hoja. | IEC 60617, 81346, 61082, 60445, 60204-1; CNE-Utilización |
 | [`pid-industrial`](skills/pid-industrial/SKILL.md) | P&ID con equipos, líneas numeradas, válvulas, instrumentos ISA, señales, simbología automática y listas de líneas, instrumentos y equipos en CSV. | ANSI/ISA-5.1-2024, ISO 10628, PIP PIC001 |
 
 
@@ -68,6 +68,12 @@ componentes que ya existen. Por eso la skill genera un archivo `.lsp`:
 Algunos nombres de bloques de la librería IEC están marcados para verificar; `SKA_VERIFICAR` te dice si falta
 alguno y se corrige en `referencias/simbolos_iec.json`.
 
+**Modo libre (replicar un plano):** con `"modo": "libre"` en el JSON, cada componente va en la posición del
+plano de referencia y cada cable de pin a pin, incluida la fuerza; puede reducir la escala de inserción para que
+todo entre en una hoja (ajusta el Multiplicador de escala del dibujo al mismo valor). Los pines salen de
+`referencias/geometria_bloques.json`, medido de la librería IEC con `scripts/medir_bloques.py`, y
+`scripts/probar_en_autocad.py` dibuja el `.lsp` en AutoCAD (accoreconsole) para comprobarlo antes de entregarlo.
+
 ## Mejoras frente al repositorio de referencia
 Basado en [santmun/autocad-claude-skills](https://github.com/santmun/autocad-claude-skills) (MIT), con estos cambios:
 - Normas peruanas e internacionales en lugar de mexicanas (RNE, CNE, 220/380 V 60 Hz, ISO, IEC, ISA).
@@ -75,7 +81,8 @@ Basado en [santmun/autocad-claude-skills](https://github.com/santmun/autocad-cla
 - Planta: columnas, cuadro de vanos con alféizar, % de área libre, verificación de anchos de puertas, membrete con CAP.
 - Mecánica: cualquier pieza de revolución o placa (no solo bridas), ajustes ISO 286 con límites calculados,
   chaveteros, media sección, primer o tercer ángulo.
-- Eléctrica: dibujos inteligentes de AutoCAD Electrical (antes solo un DXF de unifilar).
+- Eléctrica: dibujos inteligentes de AutoCAD Electrical (antes solo un DXF de unifilar), con modo libre
+  para replicar planos de mando y fuerza al pie de la letra.
 - Nueva skill de P&ID con validación de letras ISA y listas en CSV.
 - Plugin de Claude Code, prueba automática (`scripts/probar_todo.py`) y zips listos para la app.
 

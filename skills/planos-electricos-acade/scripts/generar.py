@@ -387,6 +387,10 @@ class Esquema:
 
 def main(src, outdir, png):
     d = json.load(open(src, encoding="utf-8"))
+    if d.get("modo") == "libre":
+        sys.path.insert(0, AQUI)
+        from libre import main_libre
+        return main_libre(d, src, outdir, png)
     clave = d.get("clave", os.path.splitext(os.path.basename(src))[0])
     os.makedirs(outdir, exist_ok=True)
     e = Esquema(d)
